@@ -1,116 +1,1015 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Button from '../components/ui/Button.astro';
 import Img from '../components/ui/Img.astro';
 import ThemeToggle from '../components/ui/ThemeToggle.astro';
-import { loadImage } from '../lib/images';
 import { ROUTES } from '../config/routes';
+import '@fontsource/poppins/latin-500.css';
+import '@fontsource/poppins/latin-600.css';
 import '@fontsource/poppins/latin-700.css';
 
-const hero = (await loadImage('home/hero')) ?? (await loadImage('fotografia/naturaleza/02'));
+import laptop from '../assets/home/laptop-disu.webp'; 
+import hoja from '../assets/home/hoja-amarilla.webp';
+import libreta from '../assets/home/libreta.webp';
+import cafe from '../assets/home/cafe.webp';
+import estuche from '../assets/home/estuche-audifonos.webp';
+import audifonoL from '../assets/home/audifono-l.webp';
+import audifonoR from '../assets/home/audifono-r.webp';
+
+import logo from '../assets/home/disu-color.svg';
+import logoDark from '../assets/home/disu-color-dark.svg';
+
+const RING = { cx: 70, cy: 35.5, r: 30 };
+const polar = (deg: number, r: number) => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return { x: RING.cx + r * Math.cos(a), y: RING.cy + r * Math.sin(a) };
+};
+const ringTicks = Array.from({ length: 72 }, (_, i) => {
+  const deg = i * 5;
+  const len = deg % 30 === 0 ? 1.9 : deg % 15 === 0 ? 1.3 : 0.75;
+  const a = polar(deg, RING.r);
+  const b = polar(deg, RING.r - len);
+  const t = polar(deg, RING.r - 3.2);
+  return { deg, a, b, t, label: deg % 30 === 0 };
+});
+const rulerX = Array.from({ length: 101 }, (_, i) => ({ i, len: i % 10 === 0 ? 1.7 : i % 5 === 0 ? 1.2 : 0.7 }));
+const rulerY = Array.from({ length: 59 }, (_, i) => ({ i, len: i % 10 === 0 ? 1.7 : i % 5 === 0 ? 1.2 : 0.7 }));
 ---
 
-<BaseLayout
-  isHome
-  image={hero}
-  imageAlt="Portafolio del área de diseño de UNICEPES"
->
-  <div class="home">
-    {
-      hero && (
-        <Img
-          class="home__bg"
-          src={hero}
-          alt=""
-          priority
-          widths={[640, 1024, 1600, 2200, 2560]}
-          sizes="100vw"
-          color="var(--home-bg)"
-        />
-      )
-    }
+<BaseLayout isHome imageAlt="Portafolio del área de diseño de UNICEPES">
+  <div class="home" id="home-hero">
+    <div class="mat" aria-hidden="true">
+      <div class="mat__grid"></div>
+      <svg class="mat__marks" viewBox="0 0 100 58" preserveAspectRatio="xMidYMid meet">
+        <g class="mat__ruler">
+          {rulerX.map(({ i, len }) => <line x1={i} y1="7" x2={i} y2={7 + len} />)}
+          {rulerY.map(({ i, len }) => i > 7 && <line x1="0" y1={i} x2={len} y2={i} />)}
+        </g>
+        <g class="mat__nums">
+          {[10, 20, 30, 40, 50, 60, 70, 80, 90].map((n) => <text x={n} y="10.6" text-anchor="middle">{n}</text>)}
+          {[20, 30, 40, 50].map((n) => <text x="2.6" y={n + 0.35}>{n}</text>)}
+        </g>
+        <g class="mat__ring">
+          <circle cx={RING.cx} cy={RING.cy} r={RING.r} />
+          <circle cx={RING.cx} cy={RING.cy} r={RING.r - 4.4} class="mat__ring-inner" />
+          {ringTicks.map((t) => <line x1={t.a.x} y1={t.a.y} x2={t.b.x} y2={t.b.y} />)}
+          {ringTicks.filter((t) => t.label).map((t) => <text x={t.t.x} y={t.t.y + 0.3} text-anchor="middle">{t.deg}</text>)}
+          <line class="mat__cross" x1={RING.cx - RING.r} y1={RING.cy} x2={RING.cx + RING.r} y2={RING.cy} />
+          <line class="mat__cross" x1={RING.cx} y1={RING.cy - RING.r} x2={RING.cx} y2={RING.cy + RING.r} />
+        </g>
+      </svg>
+      <div class="mat__grain"></div>
+    </div>
 
-    <ThemeToggle class="home__theme" />
+    <div class="home__top">
+      <div class="home__brand">
+        <img class="home__logo home__logo--light" src={logo.src} width={logo.width} height={logo.height} alt="DISU" />
+        <img class="home__logo home__logo--dark" src={logoDark.src} width={logoDark.width} height={logoDark.height} alt="" />
+        <span class="home__uni">UNICEPES</span>
+      </div>
+      <div class="home__theme-pill">
+        <ThemeToggle class="home__theme" />
+      </div>
+    </div>
 
-    <header class="home__header">
-      <h1>Página del área de diseño.</h1>
-    </header>
+    <div class="home__layer" aria-hidden="true">
+      <div class="o o--cafe">
+        <div class="o__drop"><div class="o__tilt"><Img src={cafe} alt="" widths={[360, 600]} sizes="(max-width: 820px) 34vw, 21vw" color={undefined} draggable="false" /></div></div>
+      </div>
+      <div class="o o--estuche">
+        <div class="o__drop"><div class="o__tilt"><Img src={estuche} alt="" widths={[200]} sizes="(max-width: 820px) 15vw, 9vw" color={undefined} draggable="false" /></div></div>
+      </div>
+      <div class="o o--aud-l">
+        <div class="o__drop"><div class="o__tilt"><Img src={audifonoL} alt="" widths={[155]} sizes="(max-width: 820px) 12vw, 7vw" color={undefined} draggable="false" /></div></div>
+      </div>
+      <div class="o o--aud-r">
+        <div class="o__drop"><div class="o__tilt"><Img src={audifonoR} alt="" widths={[81]} sizes="(max-width: 820px) 7vw, 4vw" color={undefined} draggable="false" /></div></div>
+      </div>
+    </div>
 
-    <main class="home__main">
-      <nav class="home__links" aria-label="Secciones principales">
-        <Button href={ROUTES.alumnos} size="xl" variant="primary">Alumnos</Button>
-        <Button href={ROUTES.sobre} size="xl" variant="primary">Sobre la carrera</Button>
-        <Button href={ROUTES.trabajos} size="xl" variant="primary">Trabajos creativos</Button>
+    <main class="home__layer home__main">
+      <header class="home__intro">
+        <h1>El escritorio del área de diseño</h1>
+        <p class="home__hint">Toca un objeto para entrar.</p>
+      </header>
+
+      <nav class="home__layer home__objects" aria-label="Secciones principales">
+        <a class="o o--hoja" href={ROUTES.sobre}>
+          <span class="o__drop">
+            <span class="o__tilt">
+              <Img src={hoja} alt="" widths={[480, 812]} sizes="(max-width: 820px) 50vw, 28vw" color={undefined} draggable="false" />
+              <span class="note note--pink">
+                <span class="note__ghost"></span>
+                <span class="note__peel">
+                  <span class="note__face">
+                  <span class="note__paper"><span class="note__text">Sobre la carrera</span></span>
+                  <span class="note__flap"></span>
+                  <svg class="note__doodle" viewBox="0 0 100 14" aria-hidden="true"><path d="M4 8 C 18 2, 30 12, 48 7 S 78 3, 96 8" /></svg>
+                  <svg class="note__ring" viewBox="0 0 100 100" aria-hidden="true"><path d="M92 40 A 38 38 0 1 0 70 88" /></svg></span>
+                  <span class="note__face note__face--back"><span class="note__paper note__paper--back"></span></span>
+                </span>
+              </span>
+            </span>
+          </span>
+        </a>
+
+        <a class="o o--laptop" href={ROUTES.trabajos}>
+          <span class="o__drop">
+            <span class="o__tilt">
+              <Img src={laptop} alt="" widths={[640, 1024, 1476]} sizes="(max-width: 820px) 76vw, 46vw" color={undefined} draggable="false" />
+              <span class="note note--yellow">
+                <span class="note__ghost"></span>
+                <span class="note__peel">
+                  <span class="note__face">
+                  <span class="note__paper"><span class="note__text">Trabajos creativos</span></span>
+                  <span class="note__flap"></span>
+                  <svg class="note__doodle" viewBox="0 0 100 14" aria-hidden="true"><path d="M6 9 C 24 3, 34 12, 52 6 S 80 9, 94 4" /></svg></span>
+                  <span class="note__face note__face--back"><span class="note__paper note__paper--back"></span></span>
+                </span>
+              </span>
+            </span>
+          </span>
+        </a>
+
+        <a class="o o--libreta" href={ROUTES.alumnos}>
+          <span class="o__drop">
+            <span class="o__tilt">
+              <Img src={libreta} alt="" widths={[420, 720]} sizes="(max-width: 820px) 46vw, 24vw" color={undefined} draggable="false" />
+              <span class="note note--mint">
+                <span class="note__ghost"></span>
+                <span class="note__peel">
+                  <span class="note__face">
+                  <span class="note__paper"><span class="note__text">Alumnos</span></span>
+                  <span class="note__flap"></span>
+                  <svg class="note__doodle" viewBox="0 0 100 14" aria-hidden="true"><path d="M10 7 C 28 11, 40 3, 58 8 S 84 10, 92 5" /></svg></span>
+                  <span class="note__face note__face--back"><span class="note__paper note__paper--back"></span></span>
+                </span>
+              </span>
+            </span>
+          </span>
+        </a>
       </nav>
     </main>
+
+    <div class="lamp" aria-hidden="true"></div>
   </div>
 </BaseLayout>
 
+<script>
+  const hero = document.getElementById('home-hero');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  if (hero && !reduced && finePointer) {
+    let tx = 0,
+      ty = 0,
+      cx = 0,
+      cy = 0,
+      raf = 0;
+
+    const tick = () => {
+      cx += (tx - cx) * 0.085;
+      cy += (ty - cy) * 0.085;
+      hero.style.setProperty('--mx', cx.toFixed(4));
+      hero.style.setProperty('--my', cy.toFixed(4));
+      hero.style.setProperty('--lx', `${((cx + 1) / 2) * window.innerWidth}px`);
+      hero.style.setProperty('--ly', `${((cy + 1) / 2) * window.innerHeight}px`);
+      const idle = Math.abs(tx - cx) < 0.0005 && Math.abs(ty - cy) < 0.0005;
+      raf = idle ? 0 : requestAnimationFrame(tick);
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      tx = (e.clientX / window.innerWidth - 0.5) * 2;
+      ty = (e.clientY / window.innerHeight - 0.5) * 2;
+      kick();
+    });
+    document.documentElement.addEventListener('mouseleave', () => {
+      tx = 0;
+      ty = 0;
+      kick();
+    });
+  }
+
+  if (hero) {
+    const PEEL_MS = reduced ? 0 : 780;
+    document.querySelectorAll<HTMLAnchorElement>('a.o').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (!PEEL_MS) return;
+        e.preventDefault();
+        if (hero.classList.contains('is-leaving')) return;
+        a.classList.add('is-peeling');
+        hero.classList.add('is-leaving');
+        window.setTimeout(() => window.location.assign(a.href), PEEL_MS);
+      });
+    });
+    window.addEventListener('pageshow', (e) => {
+      if (!e.persisted) return;
+      hero.classList.remove('is-leaving');
+      hero.querySelectorAll('.is-peeling').forEach((el) => el.classList.remove('is-peeling'));
+    });
+  }
+</script>
+
 <style>
+  @font-face {
+    font-family: 'Caveat';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('../assets/home/fonts/caveat-latin-700-normal.woff2') format('woff2');
+  }
+
   .home {
+    --u: min(1vw, 1.72svh);
+    --ux: var(--u);
+    --uy: var(--u);
+    --sx: calc(50% - 50 * var(--u));
+    --sy: calc(50% - 29 * var(--u));
+    --gx: calc(50vw - 50 * var(--u));
+    --gy: calc(50svh - 29 * var(--u));
+    --px: calc(1.1 * var(--u));
+
+    --mat: #a294d1;
+    --mat-hi: #c3b8e8;
+    --mat-lo: #7f70b4;
+    --line-minor: rgb(255 255 255 / 0.15);
+    --line-major: rgb(255 255 255 / 0.32);
+    --mark: rgb(255 255 255 / 0.62);
+    --grain-op: 0.3;
+    --lamp: rgb(255 248 228 / 0.5);
+
+    --ink: #1a1230;
+    --focus: #3d3355;
+    --sh:
+      drop-shadow(0 calc(0.25 * var(--u)) calc(0.35 * var(--u)) rgb(24 16 48 / 0.36))
+      drop-shadow(0 calc(1.1 * var(--u)) calc(2.2 * var(--u)) rgb(24 16 48 / 0.26));
+    --sh-up:
+      drop-shadow(0 calc(0.7 * var(--u)) calc(0.9 * var(--u)) rgb(24 16 48 / 0.26))
+      drop-shadow(0 calc(3 * var(--u)) calc(4.6 * var(--u)) rgb(24 16 48 / 0.32));
+
     position: relative;
     isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: clamp(1.5rem, 5vw, 2.5rem);
     min-height: 100vh;
     min-height: 100svh;
-    padding: clamp(1.5rem, 5vh, 2.5rem) max(5vw, env(safe-area-inset-right)) max(clamp(1.5rem, 5vh, 2.5rem), env(safe-area-inset-bottom)) max(5vw, env(safe-area-inset-left));
-    background-color: var(--home-bg);
-    color: var(--home-ink);
-    text-align: center;
     overflow: hidden;
+    background-color: var(--mat);
+    color: var(--ink);
   }
 
-  .home :global(.home__bg) {
+  :global(:root[data-theme='dark']) .home {
+    --mat: #1d1635;
+    --mat-hi: #2c2350;
+    --mat-lo: #110c20;
+    --line-minor: rgb(187 174 227 / 0.07);
+    --line-major: rgb(187 174 227 / 0.17);
+    --mark: rgb(187 174 227 / 0.5);
+    --grain-op: 0.5;
+    --lamp: rgb(255 244 220 / 0.34);
+    --ink: #f6f3ff;
+    --focus: #bbaee3;
+    --sh:
+      drop-shadow(0 calc(0.25 * var(--u)) calc(0.35 * var(--u)) rgb(0 0 0 / 0.6))
+      drop-shadow(0 calc(1.1 * var(--u)) calc(2.2 * var(--u)) rgb(0 0 0 / 0.5));
+    --sh-up:
+      drop-shadow(0 calc(0.7 * var(--u)) calc(0.9 * var(--u)) rgb(0 0 0 / 0.5))
+      drop-shadow(0 calc(3 * var(--u)) calc(4.6 * var(--u)) rgb(0 0 0 / 0.6));
+  }
+
+  .mat {
     position: absolute;
     inset: 0;
-    z-index: -2;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
+    z-index: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 95% at 38% 30%, var(--mat-hi), var(--mat) 52%, var(--mat-lo) 100%);
   }
-
+  .mat__grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--line-major) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, var(--line-major) 1.5px, transparent 1.5px),
+      linear-gradient(var(--line-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line-minor) 1px, transparent 1px);
+    background-size:
+      calc(10 * var(--u)) calc(10 * var(--u)),
+      calc(10 * var(--u)) calc(10 * var(--u)),
+      calc(2 * var(--u)) calc(2 * var(--u)),
+      calc(2 * var(--u)) calc(2 * var(--u));
+    background-position: var(--gx) var(--gy);
+  }
+  .mat__marks {
+    position: absolute;
+    left: var(--gx);
+    top: var(--gy);
+    width: calc(100 * var(--u));
+    height: calc(58 * var(--u));
+    overflow: visible;
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 0.07;
+    stroke-linecap: round;
+  }
+  .mat__nums text,
+  .mat__ring text {
+    fill: var(--mark);
+    stroke: none;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 500;
+    font-size: 0.95px;
+  }
+  .mat__ring {
+    opacity: 0.75;
+  }
+  .mat__ring-inner {
+    stroke-width: 0.05;
+  }
+  .mat__cross {
+    stroke-width: 0.05;
+    stroke-dasharray: 0.4 0.6;
+  }
+  .mat__grain {
+    position: absolute;
+    inset: 0;
+    opacity: var(--grain-op);
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.1 -.1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    background-size: 220px 220px;
+  }
   .home::before {
     content: '';
     position: absolute;
     inset: 0;
-    z-index: -1;
-    background: linear-gradient(var(--home-veil-a), var(--home-veil-b));
+    z-index: 1;
+    background: radial-gradient(ellipse at 50% 45%, transparent 50%, rgb(30 18 70 / 0.22) 100%);
+    pointer-events: none;
+  }
+  :global(:root[data-theme='dark']) .home::before {
+    background: radial-gradient(ellipse at 50% 45%, transparent 38%, rgb(0 0 0 / 0.6) 100%);
   }
 
-  .home :global(.home__theme) {
+  .lamp {
     position: absolute;
-    top: max(1rem, env(safe-area-inset-top));
-    right: max(1rem, env(safe-area-inset-right));
-    z-index: 2;
-    color: var(--home-ink);
+    left: 0;
+    top: 0;
+    z-index: 8;
+    width: 90vmax;
+    height: 90vmax;
+    margin: -45vmax 0 0 -45vmax;
+    background: radial-gradient(closest-side, var(--lamp), transparent 72%);
+    mix-blend-mode: soft-light;
+    transform: translate3d(var(--lx, 32vw), var(--ly, 24svh), 0);
+    pointer-events: none;
+    will-change: transform;
   }
 
-  .home__header,
-  .home__main {
-    width: 100%;
-    max-width: 1200px;
+  .home__top {
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(0.9rem, 2.6vh, 1.9rem) max(4vw, env(safe-area-inset-right)) 0 max(4vw, env(safe-area-inset-left));
+    pointer-events: none;
+  }
+  .home__top > * {
+    pointer-events: auto;
+  }
+  .home__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .home__logo {
+    display: block;
+    height: clamp(58px, 9.8svh, 112px);
+    width: auto;
+    rotate: -3deg;
+    filter: drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff)
+      drop-shadow(0 4px 7px rgb(20 10 50 / 0.35));
+  }
+  .home__logo--dark {
+    display: none;
+  }
+  :global(:root[data-theme='dark']) .home__logo--light {
+    display: none;
+  }
+  :global(:root[data-theme='dark']) .home__logo--dark {
+    display: block;
+  }
+  .home__uni {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    opacity: 0.85;
   }
 
+  .home__theme-pill {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.55);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    border: 1px solid rgb(255 255 255 / 0.75);
+    box-shadow:
+      0 8px 20px rgb(20 10 50 / 0.18),
+      inset 0 1px 0 rgb(255 255 255 / 0.8);
+    transition: transform 0.2s ease, background-color 0.2s ease;
+  }
+  .home__theme-pill:hover {
+    transform: scale(1.07);
+    background: rgb(255 255 255 / 0.8);
+  }
+  :global(:root[data-theme='dark']) .home__theme-pill {
+    background: rgb(18 18 22 / 0.65);
+    border-color: rgb(255 255 255 / 0.16);
+    box-shadow:
+      0 8px 24px rgb(0 0 0 / 0.4),
+      inset 0 1px 0 rgb(255 255 255 / 0.1);
+  }
+  :global(:root[data-theme='dark']) .home__theme-pill:hover {
+    background: rgb(28 28 34 / 0.8);
+  }
+  .home__layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .home__intro {
+    --ix: 6;
+    --iy: 14;
+    --iw: 36;
+    position: absolute;
+    z-index: 10;
+    left: calc(var(--sx) + var(--ix) * var(--ux));
+    top: calc(var(--sy) + var(--iy) * var(--uy));
+    width: calc(var(--iw) * var(--ux));
+    pointer-events: auto;
+    animation: fade 0.9s ease 0.6s both;
+    transition: opacity 0.4s ease;
+  }
   h1 {
     margin: 0;
-    text-wrap: balance;
-    font-size: clamp(2rem, 5vw, 4.2rem);
-    line-height: 1.1;
     font-family: 'Poppins', var(--font-alt);
     font-weight: 700;
+    font-size: clamp(2.3rem, calc(4.6 * var(--u)), 6.5rem);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+  .home__hint {
+    margin: calc(1.6 * var(--u)) 0 0;
+    font-family: 'Poppins', var(--font-alt);
+    font-weight: 500;
+    font-size: clamp(0.95rem, calc(1.25 * var(--u)), 1.3rem);
+    color: var(--ink);
+    opacity: 0.78;
   }
 
-  .home__links {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: clamp(0.75rem, 2vw, 1.5rem);
+  .o {
+    --d: 1;
+    --r: 0deg;
+    --rh: 0deg;
+    --delay: 0s;
+    position: absolute;
+    left: calc(var(--sx) + var(--x) * var(--ux));
+    top: calc(var(--sy) + var(--y) * var(--uy));
+    width: calc(var(--w) * var(--u));
+    translate: -50% -50%;
+    display: block;
+    pointer-events: none;
+    transform: translate3d(
+      calc(var(--mx, 0) * var(--d) * var(--px) * -1),
+      calc(var(--my, 0) * var(--d) * var(--px) * -1),
+      0
+    );
+    will-change: transform;
+    transition: opacity 0.45s ease 0.2s;
+  }
+
+  .o--cafe,
+  .o--hoja,
+  .o--libreta {
+    translate: none;
+    left: auto;
+    top: auto;
+  }
+
+  .o__drop,
+  .o__tilt {
+    display: block;
+    position: relative;
+  }
+
+  .o__drop {
+    animation: land 0.95s cubic-bezier(0.22, 1, 0.36, 1) var(--delay) both;
+  }
+  @keyframes land {
+    0% {
+      opacity: 0;
+      transform: translate3d(calc(var(--fx, 0) * var(--u)), calc(var(--fy, -8) * var(--u)), 0) scale(1.18)
+        rotate(var(--fr, 7deg));
+    }
+    55% {
+      opacity: 1;
+    }
+    78% {
+      transform: translate3d(0, 0, 0) scale(0.99) rotate(0deg);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .o__tilt {
+    rotate: var(--r);
+    transition:
+      translate 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.25),
+      rotate 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.25),
+      scale 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.25);
+  }
+  .o :global(img) {
+    display: block;
     width: 100%;
+    height: auto;
+    filter: var(--sh);
+    transition: filter 0.5s ease;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  a.o {
+    pointer-events: auto;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  a.o:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: calc(0.6 * var(--u));
+    border-radius: calc(1 * var(--u));
+  }
+  a.o:focus-visible .o__tilt {
+    translate: 0 calc(-0.9 * var(--u));
+    rotate: var(--rh);
+    scale: 1.035;
+  }
+  a.o:focus-visible :global(img) {
+    filter: var(--sh-up);
+  }
+  @media (hover: hover) {
+    a.o:hover .o__tilt {
+      translate: 0 calc(-0.9 * var(--u));
+      rotate: var(--rh);
+      scale: 1.035;
+    }
+    a.o:hover :global(img) {
+      filter: var(--sh-up);
+    }
+  }
+  a.o:active .o__tilt {
+    translate: 0 0;
+    scale: 0.985;
+  }
+
+  .home:global(.is-leaving) .o:not(:global(.is-peeling)) {
+    opacity: 0.3;
+  }
+  .home:global(.is-leaving) .home__intro {
+    opacity: 0;
+  }
+
+  .note {
+    --c: #ffe566;
+    --nw: 9;
+    --nrot: -3deg;
+    --sx2: 76%;
+    --sy2: 74%;
+    --cr: 112deg;
+    --cr-at: 48%;
+
+    position: absolute;
+    left: var(--tx, 50%);
+    top: var(--ty, 50%);
+    width: clamp(92px, calc(var(--nw) * var(--u)), 200px);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    rotate: var(--nrot);
+    z-index: 2;
+    container-type: inline-size;
+    perspective: calc(34 * var(--u));
+    pointer-events: none;
+  }
+  .note--yellow {
+    --c: #ffe566;
+    --nrot: -4deg;
+    --sx2: 22%;
+    --sy2: 70%;
+    --cr: 118deg;
+    --cr-at: 56%;
+  }
+  .note--pink {
+    --c: #ff9ec2;
+    --nrot: 3deg;
+    --sx2: 80%;
+    --sy2: 80%;
+    --cr: 64deg;
+    --cr-at: 40%;
+  }
+  .note--mint {
+    --c: #9fe8c6;
+    --nrot: -2deg;
+    --sx2: 30%;
+    --sy2: 82%;
+    --cr: 100deg;
+    --cr-at: 62%;
+  }
+
+  .note__peel {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 0;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.25);
+  }
+  .note__face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    filter: drop-shadow(0 0.1cqw 0.15cqw rgb(0 0 0 / 0.3)) drop-shadow(0 2.2cqw 2.6cqw rgb(0 0 0 / 0.16));
+    transition: filter 0.5s ease;
+  }
+  .note__face--back {
+    transform: rotateX(180deg);
+  }
+  .note__paper {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24% 9% 9%;
+    clip-path: polygon(0 0, 100% 0, 100% 83%, 83% 100%, 0 100%);
+    background:
+      radial-gradient(circle at var(--sx2) var(--sy2), rgb(110 70 20 / 0.17) 0, rgb(110 70 20 / 0.06) 14%, transparent 28%),
+      linear-gradient(
+        var(--cr),
+        transparent calc(var(--cr-at) - 1.2%),
+        rgb(0 0 0 / 0.08) calc(var(--cr-at) - 0.2%),
+        rgb(255 255 255 / 0.5) calc(var(--cr-at) + 0.5%),
+        transparent calc(var(--cr-at) + 1.6%)
+      ),
+      linear-gradient(180deg, rgb(255 255 255 / 0.2) 0 20%, rgb(0 0 0 / 0.06) 20.6%, transparent 24%),
+      radial-gradient(130% 120% at 50% 24%, transparent 60%, rgb(80 40 0 / 0.1)),
+      linear-gradient(168deg, color-mix(in srgb, var(--c), white 16%), var(--c) 58%, color-mix(in srgb, var(--c), #7a4500 14%));
+  }
+  .note__paper--back {
+    padding: 0;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.4) 0 21%, rgb(0 0 0 / 0.05) 21.6%, transparent 25%),
+      linear-gradient(168deg, color-mix(in srgb, var(--c), white 44%), color-mix(in srgb, var(--c), white 30%));
+  }
+
+  .note__paper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.38;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .4  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    background-size: 160px 160px;
+  }
+  .note__flap {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 17%;
+    height: 17%;
+    clip-path: polygon(100% 0, 0 100%, 0 0);
+    background: linear-gradient(135deg, rgb(255 255 255 / 0.65), color-mix(in srgb, var(--c), white 30%) 55%, color-mix(in srgb, var(--c), #6a3a00 12%));
+  }
+  .note__text {
+    position: relative;
+    font-family: 'Caveat', 'Segoe Print', 'Bradley Hand', 'Marker Felt', cursive;
+    font-weight: 700;
+    font-size: 25cqw;
+    line-height: 0.92;
+    text-align: center;
+    text-wrap: balance;
+    color: #2a2352;
+    rotate: -2deg;
+    opacity: 0.93;
+    margin-top: -3cqw;
+  }
+  .note__doodle {
+    position: absolute;
+    left: 14%;
+    bottom: 12%;
+    width: 64%;
+    height: auto;
+    fill: none;
+    stroke: #2a2352;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    opacity: 0.55;
+    rotate: -2deg;
+  }
+  .note__ring {
+    position: absolute;
+    right: 3%;
+    top: 24%;
+    width: 46%;
+    fill: none;
+    stroke: rgb(120 70 25 / 0.3);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    filter: blur(0.4px);
+  }
+  .note__ghost {
+    position: absolute;
+    left: 3%;
+    right: 3%;
+    top: 1%;
+    height: 19%;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.12));
+    filter: blur(0.6px);
+    opacity: 0;
+  }
+
+  @media (hover: hover) {
+    a.o:hover .note__peel {
+      transform: rotateX(13deg) translateY(-1cqw);
+    }
+    a.o:hover .note__face {
+      filter: drop-shadow(0 0.2cqw 0.3cqw rgb(0 0 0 / 0.25)) drop-shadow(0 5cqw 4.5cqw rgb(0 0 0 / 0.2));
+    }
+  }
+  a.o:focus-visible .note__peel {
+    transform: rotateX(13deg) translateY(-1cqw);
+  }
+
+  a.o:global(.is-peeling) .note__peel {
+    animation: peel 0.82s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards;
+  }
+  a.o:global(.is-peeling) .note__face {
+    animation: peel-face 0.82s linear forwards;
+  }
+  a.o:global(.is-peeling) .note__ghost {
+    opacity: 1;
+    transition: opacity 0.35s ease 0.3s;
+  }
+  @keyframes peel {
+    0% {
+      transform: rotateX(13deg) translateY(-1cqw);
+    }
+    24% {
+      transform: rotateX(34deg) translateY(-2cqw);
+    }
+    50% {
+      transform: rotateX(62deg) translate3d(0, -5cqw, 6cqw);
+    }
+    76% {
+      transform: rotateX(92deg) translate3d(0, -12cqw, 22cqw);
+    }
+    100% {
+      transform: rotateX(125deg) translate3d(2cqw, -30cqw, 80cqw) rotate(8deg);
+    }
+  }
+  @keyframes peel-face {
+    0% {
+      opacity: 1;
+    }
+    24% {
+      filter: drop-shadow(0 0.6cqw 0.8cqw rgb(0 0 0 / 0.25)) drop-shadow(0 7cqw 6cqw rgb(0 0 0 / 0.2));
+    }
+    50% {
+      filter: drop-shadow(0 1.4cqw 1.6cqw rgb(0 0 0 / 0.22)) drop-shadow(0 12cqw 9cqw rgb(0 0 0 / 0.16));
+    }
+    76% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .o--cafe {
+    --w: 21;
+    --d: 0.5;
+    --delay: 0.1s;
+    --fx: 8;
+    --fy: -8;
+    --fr: 10deg;
+    z-index: 2;
+    top: calc(-1.8 * var(--u));
+    right: calc(-1.8 * var(--u));
+  }
+
+  .o--hoja {
+    --w: 28;
+    --d: 0.8;
+    --delay: 0.05s;
+    --fy: -10;
+    --fr: -6deg;
+    --rh: -1.2deg;
+    z-index: 3;
+    left: calc(var(--sx) + 44 * var(--ux));
+    top: calc(-1.5 * var(--u));
+  }
+  .o--hoja .note {
+    --tx: 44%;
+    --ty: 53%;
+    --nw: 8.6;
+  }
+
+  .o--estuche {
+    --x: 31;
+    --y: 46.5;
+    --w: 8.5;
+    --r: -16deg;
+    --d: 1.15;
+    --delay: 0.45s;
+    --fy: -6;
+    --fr: -30deg;
+    z-index: 4;
+  }
+  .o--aud-l {
+    --x: 37.5;
+    --y: 53.6;
+    --w: 6.8;
+    --r: 24deg;
+    --d: 1.35;
+    --delay: 0.58s;
+    --fy: -6;
+    --fr: 40deg;
+    z-index: 5;
+  }
+  .o--aud-r {
+    --x: 27;
+    --y: 54.5;
+    --w: 3.7;
+    --r: -28deg;
+    --d: 1.3;
+    --delay: 0.66s;
+    --fy: -6;
+    --fr: -50deg;
+    z-index: 5;
+  }
+
+  .o--laptop {
+    --x: 70;
+    --y: 35.5;
+    --w: 46;
+    --r: 3deg;
+    --rh: 0.6deg;
+    --d: 1;
+    --delay: 0.2s;
+    --fx: 6;
+    --fy: -8;
+    --fr: 8deg;
+    z-index: 6;
+  }
+  .o--laptop .note {
+    --tx: 22%;
+    --ty: 56%;
+    --nw: 9.4;
+  }
+
+  .o--libreta {
+    --w: 24;
+    --d: 0.7;
+    --delay: 0.32s;
+    --fx: -8;
+    --fy: 8;
+    --fr: -8deg;
+    --rh: 1.2deg;
+    z-index: 7;
+    left: calc(-1.5 * var(--u));
+    bottom: calc(-1.5 * var(--u));
+  }
+  .o--libreta .note {
+    --tx: 64%;
+    --ty: 30%;
+    --nw: 8;
+  }
+
+  @media (max-width: 820px), (max-aspect-ratio: 4/5) {
+    .home {
+      --u: min(1vw, 0.46svh);
+      --ux: 1vw;
+      --uy: 1svh;
+      --sx: 0px;
+      --sy: 0px;
+      --gx: 0px;
+      --gy: 0px;
+      --px: 0px;
+    }
+    .mat__marks {
+      display: none;
+    }
+    .mat__grid {
+      background-size:
+        calc(12 * var(--u)) calc(12 * var(--u)),
+        calc(12 * var(--u)) calc(12 * var(--u)),
+        calc(3 * var(--u)) calc(3 * var(--u)),
+        calc(3 * var(--u)) calc(3 * var(--u));
+    }
+
+    .home__logo {
+      height: 56px;
+    }
+    .home__uni {
+      display: none;
+    }
+    .home__intro {
+      --ix: 6;
+      --iy: 25;
+      --iw: 88;
+    }
+    h1 {
+      font-size: clamp(2rem, 8.8vw, 3.4rem);
+    }
+    .home__hint {
+      font-size: 0.95rem;
+      margin-top: 0.7rem;
+    }
+
+    .o--cafe {
+      --w: 34;
+    }
+    .o--hoja {
+      --w: 44;
+      left: 34vw;
+    }
+    .o--hoja .note {
+      --tx: 46%;
+      --ty: 52%;
+      --nw: 19;
+    }
+    .o--laptop {
+      --x: 61;
+      --y: 58;
+      --w: 76;
+    }
+    .o--laptop .note {
+      --tx: 20%;
+      --ty: 58%;
+      --nw: 22;
+    }
+    .o--estuche {
+      --x: 85;
+      --y: 87;
+      --w: 15;
+    }
+    .o--aud-l {
+      --x: 69;
+      --y: 91;
+      --w: 12;
+    }
+    .o--aud-r {
+      --x: 77;
+      --y: 83;
+      --w: 6.5;
+    }
+    .o--libreta {
+      --w: 46;
+    }
+    .o--libreta .note {
+      --tx: 62%;
+      --ty: 30%;
+      --nw: 19;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .o__drop,
+    .home__intro {
+      animation: none;
+    }
+    .o__tilt,
+    .o :global(img),
+    .note__peel,
+    .note__face {
+      transition: none;
+    }
   }
 </style>

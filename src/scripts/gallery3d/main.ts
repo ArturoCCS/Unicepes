@@ -30,7 +30,9 @@ export function createGallery(root: HTMLElement) {
 
   const clk = new THREE.Clock();
   let raf = 0, idle = 0, acc = 0, frames = 0, warm = 0;
+  let destroyed = false;
   const tick = () => {
+    if (destroyed) return;
     raf = requestAnimationFrame(tick);
     if (document.hidden) { clk.getDelta(); return; }
     const dt = Math.min(clk.getDelta(), 0.05);
@@ -53,6 +55,8 @@ export function createGallery(root: HTMLElement) {
   tick();
 
   const destroy = () => {
+    if (destroyed) return;
+    destroyed = true;
     cancelAnimationFrame(raf); ac.abort();
     scene.traverse((o: any) => {
       o.geometry?.dispose();
@@ -62,7 +66,6 @@ export function createGallery(root: HTMLElement) {
     });
     ren.dispose(); ren.forceContextLoss();
   };
-  document.addEventListener('astro:before-swap', destroy, { once: true });
-  addEventListener('pagehide', (e) => { if (!e.persisted) destroy(); }, { once: true });
+  addEventListener('pagehide', (e) => { if (!e.persisted) destroy(); }, { once: true, signal: ac.signal });
   return { destroy };
 }

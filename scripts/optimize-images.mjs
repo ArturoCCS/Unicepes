@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import { createHash } from 'node:crypto';
 import { watch } from 'node:fs';
 import { mkdir, readdir, readFile, rename, stat, copyFile, unlink, writeFile } from 'node:fs/promises';
@@ -22,6 +21,9 @@ const CFG = {
   max: Number(opt('max', 2560)),
   quality: Number(opt('quality', 85)),
   qualityGraphic: Number(opt('quality-graphic', 90)),
+  trim: flag('trim'),
+  trimThreshold: Number(opt('trim-threshold', 20)),
+  trimPad: Number(opt('trim-pad', 8)),
   keep: flag('keep'),
   dry: flag('dry-run'),
   force: flag('force'),
@@ -84,6 +86,78 @@ function webpOptions(ext) {
   };
 }
 
+async function trimToVisibleBounds(input, threshold = 20, pad = 8) {
+  const base = sharp(input, { failOn: 'none', limitInputPixels: false }).rotate();
+  const { data, info } = await base
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const { width, height, channels } = info;
+
+  let hasTransparent = false;
+  for (let i = 3; i < data.length; i += channels) {
+    if (data[i] < 250) {
+      hasTransparent = true;
+      break;
+    }
+  }
+
+  const bgR = data[0];
+  const bgG = data[1];
+  const bgB = data[2];
+  const bgA = data[3];
+
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
+
+  for (let y = 0; y < height; y++) {
+    const rowOffset = y * width * channels;
+    for (let x = 0; x < width; x++) {
+      const idx = rowOffset + x * channels;
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+      const a = data[idx + 3];
+
+      const isVisible = hasTransparent
+        ? a > Math.max(15, threshold)
+        : Math.abs(r - bgR) > threshold ||
+          Math.abs(g - bgG) > threshold ||
+          Math.abs(b - bgB) > threshold ||
+          Math.abs(a - bgA) > threshold;
+
+      if (isVisible) {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  if (maxX < minX || maxY < minY) {
+    return sharp(input, { failOn: 'none', limitInputPixels: false }).rotate().toBuffer();
+  }
+
+  const left = Math.max(0, minX - pad);
+  const top = Math.max(0, minY - pad);
+  const right = Math.min(width - 1, maxX + pad);
+  const bottom = Math.min(height - 1, maxY + pad);
+
+  return sharp(input, { failOn: 'none', limitInputPixels: false })
+    .rotate()
+    .extract({
+      left,
+      top,
+      width: right - left + 1,
+      height: bottom - top + 1,
+    })
+    .toBuffer();
+}
+
 async function convert(file) {
   const ext = path.extname(file).toLowerCase();
   const target = file.slice(0, -ext.length) + WEBP;
@@ -91,14 +165,23 @@ async function convert(file) {
 
   const img = sharp(file, { failOn: 'none', limitInputPixels: false });
   const meta = await img.metadata();
-  const longEdge = Math.max(meta.width ?? 0, meta.height ?? 0);
 
   if (!CFG.force && (await exists(target))) {
     return { file, status: 'conflict', note: `ya existe ${path.basename(target)}`, before };
   }
 
-  const pipeline = img
-    .rotate()
+  const workBuf = CFG.trim
+    ? await trimToVisibleBounds(file, CFG.trimThreshold, CFG.trimPad)
+    : await sharp(file, { failOn: 'none', limitInputPixels: false }).rotate().toBuffer();
+
+  const workMeta = await sharp(workBuf).metadata();
+  const longEdge = Math.max(workMeta.width ?? 0, workMeta.height ?? 0);
+  const wasTrimmed =
+    CFG.trim &&
+    ((workMeta.width ?? 0) !== (meta.width ?? 0) ||
+      (workMeta.height ?? 0) !== (meta.height ?? 0));
+
+  const buf = await sharp(workBuf, { limitInputPixels: false })
     .resize({
       width: CFG.max,
       height: CFG.max,
@@ -106,17 +189,23 @@ async function convert(file) {
       withoutEnlargement: true,
     })
     .toColorspace('srgb')
-    .webp(webpOptions(ext));
+    .webp(webpOptions(ext))
+    .toBuffer();
 
-  const buf = await pipeline.toBuffer();
-
-  if (buf.length >= before && longEdge <= CFG.max) {
+  if (buf.length >= before && longEdge <= CFG.max && !wasTrimmed) {
     return { file, status: 'kept', note: 'WebP no sería más pequeño', before };
   }
 
   const out = await sharp(buf).metadata();
   if (CFG.dry) {
-    return { file, target, status: 'dry', before, after: buf.length, dims: `${meta.width}×${meta.height} → ${out.width}×${out.height}` };
+    return {
+      file,
+      target,
+      status: 'dry',
+      before,
+      after: buf.length,
+      dims: `${meta.width}×${meta.height} → ${out.width}×${out.height}`,
+    };
   }
 
   await writeFile(target, buf);
@@ -127,22 +216,49 @@ async function convert(file) {
     await moveFile(file, backup);
   }
 
-  return { file, target, status: 'converted', before, after: buf.length, dims: `${meta.width}×${meta.height} → ${out.width}×${out.height}` };
+  return {
+    file,
+    target,
+    status: 'converted',
+    before,
+    after: buf.length,
+    dims: `${meta.width}×${meta.height} → ${out.width}×${out.height}`,
+  };
 }
 
 async function shrinkWebp(file) {
   const before = (await stat(file)).size;
   const img = sharp(file, { failOn: 'none', limitInputPixels: false });
   const meta = await img.metadata();
-  const longEdge = Math.max(meta.width ?? 0, meta.height ?? 0);
-  if (longEdge <= CFG.max) return null;
 
-  const buf = await img
+  const workBuf = CFG.trim
+    ? await trimToVisibleBounds(file, CFG.trimThreshold, CFG.trimPad)
+    : await sharp(file, { failOn: 'none', limitInputPixels: false }).rotate().toBuffer();
+
+  const workMeta = await sharp(workBuf).metadata();
+  const longEdge = Math.max(workMeta.width ?? 0, workMeta.height ?? 0);
+  const wasTrimmed =
+    CFG.trim &&
+    ((workMeta.width ?? 0) !== (meta.width ?? 0) ||
+      (workMeta.height ?? 0) !== (meta.height ?? 0));
+
+  if (longEdge <= CFG.max && !wasTrimmed) return null;
+
+  const buf = await sharp(workBuf, { limitInputPixels: false })
     .resize({ width: CFG.max, height: CFG.max, fit: 'inside', withoutEnlargement: true })
     .webp({ quality: CFG.quality, alphaQuality: 100, smartSubsample: true, effort: 5 })
     .toBuffer();
+
   const out = await sharp(buf).metadata();
-  if (CFG.dry) return { file, status: 'dry', before, after: buf.length, dims: `${meta.width}×${meta.height} → ${out.width}×${out.height}` };
+  if (CFG.dry) {
+    return {
+      file,
+      status: 'dry',
+      before,
+      after: buf.length,
+      dims: `${meta.width}×${meta.height} → ${out.width}×${out.height}`,
+    };
+  }
 
   if (!CFG.keep) {
     const backup = path.join(CFG.backupDir, path.relative(CFG.dir, file));
@@ -150,7 +266,13 @@ async function shrinkWebp(file) {
     await copyFile(file, backup);
   }
   await writeFile(file, buf);
-  return { file, status: 'converted', before, after: buf.length, dims: `${meta.width}×${meta.height} → ${out.width}×${out.height}` };
+  return {
+    file,
+    status: 'converted',
+    before,
+    after: buf.length,
+    dims: `${meta.width}×${meta.height} → ${out.width}×${out.height}`,
+  };
 }
 
 async function moveFile(from, to) {
@@ -184,7 +306,9 @@ async function run() {
   const oversizedWebps = [];
   for (const w of webps) {
     const m = await sharp(w, { failOn: 'none' }).metadata().catch(() => null);
-    if (m && Math.max(m.width ?? 0, m.height ?? 0) > CFG.max) oversizedWebps.push(w);
+    if (m && (Math.max(m.width ?? 0, m.height ?? 0) > CFG.max || CFG.trim)) {
+      oversizedWebps.push(w);
+    }
   }
 
   if (!convertible.length && !oversizedWebps.length) {
@@ -218,7 +342,7 @@ async function run() {
   }
 
   log(`\n${CFG.dry ? ' Simulación — ' : ''}Optimizando ${convertible.length + oversizedWebps.length} imagen(es) en ${rel(CFG.dir)}`);
-  log(`   máx ${CFG.max}px · calidad foto ${CFG.quality} · calidad gráfico ${CFG.qualityGraphic}\n`);
+  log(`   máx ${CFG.max}px · calidad foto ${CFG.quality} · calidad gráfico ${CFG.qualityGraphic}${CFG.trim ? ` · trim (tol ${CFG.trimThreshold}, pad ${CFG.trimPad}px)` : ''}\n`);
 
   let totalBefore = 0;
   let totalAfter = 0;

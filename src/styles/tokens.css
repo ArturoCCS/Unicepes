@@ -112,6 +112,17 @@
   --icon-filter: invert(1) hue-rotate(180deg);
 }
 
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     --icon-filter: invert(1) hue-rotate(180deg);

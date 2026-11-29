@@ -1,7 +1,9 @@
 ---
 import SEO from '../components/seo/SEO.astro';
+import { ClientRouter } from 'astro:transitions';
 import type { Props as SEOProps } from '../components/seo/SEO.astro';
 import '../styles/base.css';
+import '../styles/transitions.css';
 import titleFont from '@fontsource/special-gothic-expanded-one/files/special-gothic-expanded-one-latin-400-normal.woff2?url';
 import { SITE } from '../config/site';
 
@@ -19,6 +21,7 @@ const { bodyClass, ...seo } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="preload" href={titleFont} as="font" type="font/woff2" crossorigin />
     <SEO {...seo} />
+
     <script is:inline define:vars={{ colors: SITE.themeColor }}>
       const root = document.documentElement;
       const readSaved = () => {
@@ -39,16 +42,62 @@ const { bodyClass, ...seo } = Astro.props;
         if (meta) meta.setAttribute('content', colors[root.dataset.theme] ?? colors.light);
       };
 
-      apply(readSaved() ?? (systemDark.matches ? 'dark' : 'light'));
+      if (!window.__themeBoot) {
+        window.__themeBoot = true;
+
+        apply(readSaved() ?? (systemDark.matches ? 'dark' : 'light'));
+
+        new MutationObserver(syncMeta).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+        systemDark.addEventListener('change', (event) => {
+          if (!readSaved()) apply(event.matches ? 'dark' : 'light');
+        });
+
+        document.addEventListener('astro:before-swap', (e) => {
+          const theme = root.dataset.theme;
+          e.newDocument.documentElement.dataset.theme = theme;
+          e.newDocument.documentElement.classList.toggle('dark', theme === 'dark');
+        });
+        document.addEventListener('astro:after-swap', syncMeta);
+      }
       syncMeta();
-      new MutationObserver(syncMeta).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-      systemDark.addEventListener('change', (event) => {
-        if (!readSaved()) apply(event.matches ? 'dark' : 'light');
-      });
     </script>
+
+    <ClientRouter fallback="swap" />
     <slot name="head" />
   </head>
   <body class={bodyClass}>
     <slot />
+
+    <script>
+      import '../scripts/theme';
+    </script>
+
+    <script>
+      const MAX_IMAGES = 12;
+      const TIMEOUT_MS = 700;
+
+      document.addEventListener('astro:before-preparation', (e) => {
+        const originalLoader = e.loader;
+        e.loader = async () => {
+          await originalLoader();
+
+          const urls = [...e.newDocument.querySelectorAll('img[src]')]
+            .slice(0, MAX_IMAGES)
+            .map((img) => img.getAttribute('src'))
+            .filter((src): src is string => !!src && !src.startsWith('data:'))
+            .map((src) => new URL(src, location.href).href);
+
+          const decodeAll = Promise.allSettled(
+            urls.map((url) => {
+              const img = new Image();
+              img.src = url;
+              return img.decode();
+            })
+          );
+          const timeout = new Promise((resolve) => setTimeout(resolve, TIMEOUT_MS));
+          await Promise.race([decodeAll, timeout]);
+        };
+      });
+    </script>
   </body>
 </html>

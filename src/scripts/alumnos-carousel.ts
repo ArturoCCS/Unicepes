@@ -1,4 +1,4 @@
-export {};
+import { onPage } from './lifecycle';
 
 const CFG = {
     centerScale: 1.12,
@@ -19,9 +19,9 @@ const mod = (n: number, m: number) => ((n % m) + m) % m;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const scaleAt = (a: number) => Math.max(CFG.minScale, CFG.centerScale - CFG.scaleStep * a);
 
-function init(container: HTMLElement) {
+function init(container: HTMLElement, signal: AbortSignal): () => void {
     const items = Array.from(container.querySelectorAll<HTMLElement>('.carrusel-item'));
-    if (!items.length) return;
+    if (!items.length) return () => {};
 
     const shades = items.map((el) => el.querySelector<HTMLElement>('.shade'));
     const pageBg = document.getElementById('page-bg');
@@ -183,7 +183,7 @@ function init(container: HTMLElement) {
         lastMoveT = e.timeStamp;
         downItem = (e.target as HTMLElement).closest<HTMLElement>('.carrusel-item');
         target = pos;
-    });
+    }, { signal });
 
     container.addEventListener('pointermove', (e) => {
         if (!pressed) return;
@@ -205,7 +205,7 @@ function init(container: HTMLElement) {
 
         pos = startPos - dx / spacing;
         target = pos;
-    });
+    }, { signal });
 
     function endPress(e: PointerEvent) {
         if (!pressed) return;
@@ -226,8 +226,8 @@ function init(container: HTMLElement) {
         kick();
     }
 
-    container.addEventListener('pointerup', endPress);
-    container.addEventListener('pointercancel', endPress);
+    container.addEventListener('pointerup', endPress, { signal });
+    container.addEventListener('pointercancel', endPress, { signal });
 
     container.addEventListener('click', (e) => {
         const it = (e.target as HTMLElement).closest('.carrusel-item');
@@ -235,13 +235,12 @@ function init(container: HTMLElement) {
             e.preventDefault();
             e.stopPropagation();
         }
-    }, true);
+    }, { capture: true, signal });
 
-    document.getElementById('last')?.addEventListener('click', () => step(-1));
-    document.getElementById('next')?.addEventListener('click', () => step(1));
+    document.getElementById('last')?.addEventListener('click', () => step(-1), { signal });
+    document.getElementById('next')?.addEventListener('click', () => step(1), { signal });
 
-    container.addEventListener('dragstart', (e) => e.preventDefault());
-
+    container.addEventListener('dragstart', (e) => e.preventDefault(), { signal });
     window.addEventListener('keydown', (e) => {
         if (e.altKey || e.ctrlKey || e.metaKey) return;
         const t = e.target as HTMLElement;
@@ -255,7 +254,7 @@ function init(container: HTMLElement) {
             default: return;
         }
         e.preventDefault();
-    });
+    }, { signal });
 
     let wheelAcc = 0;
     let wheelLock = 0;
@@ -274,7 +273,7 @@ function init(container: HTMLElement) {
             wheelAcc = 0;
             wheelLock = now + CFG.wheelCooldown;
         }
-    }, { passive: false });
+    }, { passive: false, signal });
 
     function measure() {
         const w = items[0].offsetWidth;
@@ -285,9 +284,19 @@ function init(container: HTMLElement) {
         render();
     }
 
-    new ResizeObserver(measure).observe(items[0]);
+    const resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(items[0]);
     measure();
+
+    return () => {
+        cancelAnimationFrame(raf);
+        window.clearTimeout(textTimer);
+        resizeObserver.disconnect();
+    };
 }
 
-const el = document.getElementById('carrusel-container');
-if (el) init(el);
+onPage((signal) => {
+    const container = document.getElementById('carrusel-container');
+    if (!container) return;
+    return init(container, signal);
+});

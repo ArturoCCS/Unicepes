@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const inputDir = path.join(process.cwd(), 'src/assets/stickers');
+const inputDir = path.join(process.cwd(), '/src/assets/stickers');
 const DRY = process.argv.includes('--dry');
 const PAD = Number(process.env.PAD ?? 0);
 const ALPHA = Number(process.env.ALPHA ?? 1);

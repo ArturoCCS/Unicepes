@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { W, H, BAY, FONT } from './config';
 
 export function buildWorks(c, world) {
-  const { scene, mk, loader, S, N, B, D } = c;
+  const { scene, ren, mk, loader, S, Q, N, B, D, sig } = c;
   const { std } = world;
   const dm = new THREE.Object3D();
+  const maxAniso = Math.min(Q.aniso, ren.capabilities.getMaxAnisotropy());
 
   const slots = [];
   for (let b = 0; b < B; b++) {
@@ -28,6 +29,12 @@ export function buildWorks(c, world) {
   const glassArt = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.05, envMapIntensity: 2.2, depthWrite: false });
   const washMs = [];
 
+  const prepArt = (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.premultiplyAlpha = true;
+    t.anisotropy = maxAniso;
+    return t;
+  };
 
   const works = S.obras.map((o, i) => {
     const [x, z, nx, nz, sc] = slots[i];
@@ -40,10 +47,27 @@ export function buildWorks(c, world) {
     const sd = pln(new THREE.MeshBasicMaterial({ map: shT, transparent: true, opacity: 0.45, depthWrite: false }), 0.002);
     const fr = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.06), frM); fr.position.z = 0.03; fr.castShadow = true; g.add(fr);
     const mt = pln(matM, 0.061);
-    const bv = pln(std('#fffdf6', { roughness: 0.9 }), 0.0625);
-    const am = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+
+    const am = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      toneMapped: false,
+      transparent: true,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.OneFactor,
+      blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    });
+
+    const bvM = new THREE.MeshBasicMaterial({ toneMapped: false });
+    bvM.color = am.color;
+    const bv = pln(bvM, 0.0625);
+
     const art = pln(am, 0.064); art.userData.i = i;
+    art.renderOrder = 1;
     const gl = pln(glassArt, 0.07);
+    gl.renderOrder = 2;
     const cart = pln(new THREE.MeshBasicMaterial({
       map: mk(204, 120, (c, w, h) => {
         c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#26221d';
@@ -72,12 +96,16 @@ export function buildWorks(c, world) {
           else { c.arc(px, py, r, 0, 7); c.fill(); }
         }
       });
+      t.premultiplyAlpha = false;
       am.map = t; am.needsUpdate = true; fit(4 / 3); w.url = w.thumb = t.image.toDataURL();
     };
 
     if (o.tex) {
       loader.load(o.tex, (t) => {
-        t.colorSpace = THREE.SRGBColorSpace; am.map = t; am.needsUpdate = true; fit(t.image.width / t.image.height);
+        if (sig.aborted) { t.dispose(); return; }
+        prepArt(t);
+        am.map = t; am.needsUpdate = true; fit(t.image.width / t.image.height);
+        c.st.dirty = true;
       }, undefined, placeholder);
     } else {
       placeholder();

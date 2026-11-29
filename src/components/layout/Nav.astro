@@ -1,4 +1,5 @@
 ---
+import { fade } from 'astro:transitions';
 import backIcon from '../../assets/back.svg';
 import logoIcon from '../../assets/astro.svg';
 import ThemeToggle from '../ui/ThemeToggle.astro';
@@ -8,23 +9,45 @@ interface Props {
   title?: string;
   back?: string;
   showTitle?: boolean;
+  floating?: boolean;
 }
 
-const { title, back, showTitle = true } = Astro.props;
+const { title, back, showTitle = true, floating = false } = Astro.props;
 ---
 
-<a class="skip" href="#contenido">Saltar al contenido</a>
-<header>
-  <nav class="navbar" aria-label="Principal">
-    <div class="nav-row">
-      <a href={back ?? ROUTES.home} class="menu-link" aria-label="Volver" data-history-back={!back}>
-        <img src={backIcon.src} width={backIcon.width} height={backIcon.height} alt="" class="menu-svg" />
+<header class:list={{ 'is-floating': floating }}>
+  <nav class:list={['navbar', { 'is-floating': floating }]} aria-label="Principal">
+    <div
+      class="nav-row"
+      transition:name="nav-controls"
+      transition:animate={fade({ duration: '0.2s' })}
+    >
+      <a
+        href={back ?? ROUTES.home}
+        class="menu-link"
+        aria-label="Volver"
+        data-back
+        data-history-back={!back}
+      >
+        <img
+          src={backIcon.src}
+          width={backIcon.width}
+          height={backIcon.height}
+          alt=""
+          class="menu-svg"
+        />
       </a>
 
       <div class="nav-actions">
         <ThemeToggle />
-        <a href={ROUTES.home} class="menu-link" aria-label="UNICEPES, ir al inicio">
-          <img src={logoIcon.src} width={logoIcon.width} height={logoIcon.height} alt="" class="menu-svg" />
+        <a href={ROUTES.home} class="menu-link" aria-label="UNICEPES, ir al inicio" data-back>
+          <img
+            src={logoIcon.src}
+            width={logoIcon.width}
+            height={logoIcon.height}
+            alt=""
+            class="menu-svg"
+          />
         </a>
       </div>
     </div>
@@ -55,9 +78,46 @@ const { title, back, showTitle = true } = Astro.props;
     width: 100%;
   }
 
+  header.is-floating {
+    position: fixed;
+    inset: max(0.75rem, env(safe-area-inset-top)) var(--gutter) auto;
+    width: auto;
+    pointer-events: none;
+  }
+
   .navbar {
     width: 100%;
     padding: max(clamp(0.75rem, 2.5vh, 1.5rem), env(safe-area-inset-top)) var(--gutter) 0;
+  }
+
+  .navbar.is-floating {
+    padding: 0;
+  }
+
+  .navbar.is-floating .nav-row {
+    width: 100%;
+  }
+
+  .navbar.is-floating .menu-link,
+  .navbar.is-floating .nav-actions {
+    pointer-events: auto;
+  }
+
+  .navbar.is-floating .menu-link,
+  .navbar.is-floating .nav-actions {
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: rgba(236, 236, 234, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: #141414;
+  }
+
+  .navbar.is-floating .menu-svg {
+    filter: none;
+    height: clamp(1.45rem, 3.2vh, 1.85rem);
   }
 
   .nav-row {
@@ -107,13 +167,22 @@ const { title, back, showTitle = true } = Astro.props;
 </style>
 
 <script>
-  document.querySelectorAll<HTMLAnchorElement>('a[data-history-back]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      const cameFromSite = document.referrer !== '' && new URL(document.referrer).origin === location.origin;
-      if (cameFromSite && history.length > 1) {
+  document.addEventListener('astro:before-preparation', (e) => {
+    if (e.sourceElement?.closest('[data-back]')) e.direction = 'back';
+  });
+
+  document.addEventListener(
+    'click',
+    (e) => {
+      const link = (e.target as Element).closest<HTMLAnchorElement>('a[data-history-back]');
+      if (!link || e.defaultPrevented || e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+      if ((history.state?.index ?? 0) > 0) {
         e.preventDefault();
         history.back();
       }
-    });
-  });
+    },
+    true
+  );
 </script>
