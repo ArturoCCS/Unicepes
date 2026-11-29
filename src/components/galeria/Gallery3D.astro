@@ -60,11 +60,5 @@ const s = await getSala(slug);
 </div>
 
 <script>
-  const root = document.getElementById('gal')!;
-  import('../../scripts/gallery3d/main')
-    .then((m) => m.createGallery(root))
-    .catch(() => {
-      const b = root.querySelector<HTMLButtonElement>('#gob');
-      if (b) b.textContent = 'Tu dispositivo no puede mostrar la sala 3D';
-    });
+  import '../../scripts/gallery3d/entry';
 </script>

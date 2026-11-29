@@ -1,4 +1,4 @@
-export { };
+import { onPage } from './lifecycle';
 
 interface Mockup {
     src: string;
@@ -43,9 +43,9 @@ const scaleAt = (a: number) =>
     CFG.minScale +
     (CFG.centerScale - CFG.minScale) * Math.exp(-(a * a) / (2 * CFG.falloff * CFG.falloff));
 
-function init(container: HTMLElement) {
+function init(container: HTMLElement, signal: AbortSignal): () => void {
     const items = Array.from(container.querySelectorAll<HTMLElement>('.vcarrusel-item'));
-    if (!items.length) return;
+    if (!items.length) return () => {};
 
     const shades = items.map((el) => el.querySelector<HTMLElement>('.shade'));
     const frames = Array.from(document.querySelectorAll<HTMLElement>('.detail-img'));
@@ -285,9 +285,9 @@ function init(container: HTMLElement) {
 
     const isOpen = () => !!caseEl?.classList.contains('is-open');
 
-    document.getElementById('zoom-in')?.addEventListener('click', () => zoomCenter(zs * 1.5));
-    document.getElementById('zoom-out')?.addEventListener('click', () => zoomCenter(zs / 1.5));
-    document.getElementById('zoom-reset')?.addEventListener('click', () => zoomCenter(1));
+    document.getElementById('zoom-in')?.addEventListener('click', () => zoomCenter(zs * 1.5), { signal });
+    document.getElementById('zoom-out')?.addEventListener('click', () => zoomCenter(zs / 1.5), { signal });
+    document.getElementById('zoom-reset')?.addEventListener('click', () => zoomCenter(1), { signal });
 
     const ptrs = new Map<number, { x: number; y: number }>();
     let pinchDist = 0;
@@ -301,7 +301,7 @@ function init(container: HTMLElement) {
             pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
             pinchScale = zs;
         }
-    });
+    }, { signal });
 
     cStage?.addEventListener('pointermove', (e) => {
         const prev = ptrs.get(e.pointerId);
@@ -317,20 +317,20 @@ function init(container: HTMLElement) {
             ty += e.clientY - prev.y;
             applyZoom();
         }
-    });
+    }, { signal });
 
     const endPtr = (e: PointerEvent) => ptrs.delete(e.pointerId);
-    cStage?.addEventListener('pointerup', endPtr);
-    cStage?.addEventListener('pointercancel', endPtr);
+    cStage?.addEventListener('pointerup', endPtr, { signal });
+    cStage?.addEventListener('pointercancel', endPtr, { signal });
 
     cStage?.addEventListener('dblclick', (e) =>
         zoomAt(zs > 1.01 ? 1 : 2.5, e.clientX, e.clientY, true),
-    );
+    { signal });
 
     cStage?.addEventListener('wheel', (e) => {
         e.preventDefault();
         zoomAt(zs * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
-    }, { passive: false });
+    }, { passive: false, signal });
 
     function openCase(idx: number) {
         const d = data[idx];
@@ -384,8 +384,8 @@ function init(container: HTMLElement) {
         lastFocus?.focus?.();
     }
 
-    caseClose?.addEventListener('click', closeCase);
-    dFrame?.addEventListener('click', () => openCase(activeIdx));
+    caseClose?.addEventListener('click', closeCase, { signal });
+    dFrame?.addEventListener('click', () => openCase(activeIdx), { signal });
 
     let pressed = false;
     let moved = false;
@@ -406,7 +406,7 @@ function init(container: HTMLElement) {
         lastMoveT = e.timeStamp;
         downItem = (e.target as HTMLElement).closest<HTMLElement>('.vcarrusel-item');
         target = pos;
-    });
+    }, { signal });
 
     container.addEventListener('pointermove', (e) => {
         if (!pressed) return;
@@ -428,7 +428,7 @@ function init(container: HTMLElement) {
 
         pos = startPos - dy / spacing;
         target = pos;
-    });
+    }, { signal });
 
     function endPress(e: PointerEvent) {
         if (!pressed) return;
@@ -449,8 +449,8 @@ function init(container: HTMLElement) {
         kick();
     }
 
-    container.addEventListener('pointerup', endPress);
-    container.addEventListener('pointercancel', endPress);
+    container.addEventListener('pointerup', endPress, { signal });
+    container.addEventListener('pointercancel', endPress, { signal });
 
     container.addEventListener('click', (e) => {
         const it = (e.target as HTMLElement).closest<HTMLElement>('.vcarrusel-item');
@@ -460,12 +460,12 @@ function init(container: HTMLElement) {
             return;
         }
         if (it && it === items[activeIdx]) openCase(activeIdx);
-    }, true);
+    }, { capture: true, signal });
 
-    container.addEventListener('dragstart', (e) => e.preventDefault());
+    container.addEventListener('dragstart', (e) => e.preventDefault(), { signal });
 
-    document.getElementById('v-up')?.addEventListener('click', () => step(-1));
-    document.getElementById('v-down')?.addEventListener('click', () => step(1));
+    document.getElementById('v-up')?.addEventListener('click', () => step(-1), { signal });
+    document.getElementById('v-down')?.addEventListener('click', () => step(1), { signal });
 
     window.addEventListener('keydown', (e) => {
         if (isOpen()) {
@@ -490,7 +490,7 @@ function init(container: HTMLElement) {
             default: return;
         }
         e.preventDefault();
-    });
+    }, { signal });
 
     let wheelTimer = 0;
 
@@ -507,7 +507,7 @@ function init(container: HTMLElement) {
             target = Math.round(target);
             kick();
         }, CFG.wheelSnapDelay);
-    }, { passive: false });
+    }, { passive: false, signal });
 
     function measure() {
         const h = items[0].offsetHeight;
@@ -523,9 +523,19 @@ function init(container: HTMLElement) {
     const ro = new ResizeObserver(measure);
     ro.observe(items[0]);
     ro.observe(container);
-    compact.addEventListener('change', measure);
+    compact.addEventListener('change', measure, { signal });
     measure();
+
+    return () => {
+        cancelAnimationFrame(raf);
+        window.clearTimeout(wheelTimer);
+        ro.disconnect();
+        io.disconnect();
+    };
 }
 
-const el = document.getElementById('vcarrusel-container');
-if (el) init(el);
+onPage((signal) => {
+    const el = document.getElementById('vcarrusel-container');
+    if (!el) return;
+    return init(el, signal);
+});

@@ -1,8 +1,11 @@
+import type { Social } from '../lib/social';
+
 export interface Alumno {
   slug: string;
   name: string;
   semester: string;
   color: string;
+  social?: Social;
 }
 
 export const alumnos: Alumno[] = [

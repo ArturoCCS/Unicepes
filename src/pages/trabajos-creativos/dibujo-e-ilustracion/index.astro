@@ -1,19 +1,46 @@
 ---
 import AppLayout from "../../../layouts/AppLayout.astro";
-import Img from "../../../components/ui/Img.astro";
 import { getSalas } from "../../../data/salas";
 import { ROUTES } from "../../../config/routes";
 import "../../../styles/fonts-galeria.css";
+import { loadImage } from "../../../lib/images";
 
 const salas = await getSalas();
-const SLIDES = 5;
-const PEEK = 4;
 const primera = salas.flatMap((s) => s.obras).find((o) => o.image)?.image;
+
+const MEDIDAS = {
+  dibujo: { id: "dibujo", ar: 2.5205, mainW: 70.041, stubX: 68.775, stubW: 31.225, pivotX: 2.026 },
+  ilustracion: { id: "ilustracion", ar: 2.5234, mainW: 69.815, stubX: 68.549, stubW: 31.451, pivotX: 2.011 },
+};
+
+const urlDe = (img: unknown): string =>
+  typeof img === "string" ? img : ((img as { src?: string } | undefined)?.src ?? "");
+
+const BOLETOS = Object.fromEntries(
+  await Promise.all(
+    Object.values(MEDIDAS).map(async (m) => [
+      m.id,
+      {
+        ...m,
+        main: urlDe(await loadImage(`boletos/boleto-${m.id}-main`)),
+        stub: urlDe(await loadImage(`boletos/boleto-${m.id}-stub`)),
+      },
+    ]),
+  ),
+) as Record<keyof typeof MEDIDAS, (typeof MEDIDAS)["dibujo"] & { main: string; stub: string }>;
+
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
+  const n = norm(`${sala.slug} ${sala.nombre}`);
+  if (n.includes("ilustra")) return BOLETOS.ilustracion;
+  if (n.includes("dibujo")) return BOLETOS.dibujo;
+  return i % 2 ? BOLETOS.ilustracion : BOLETOS.dibujo;
+};
 ---
 
 <AppLayout
   title="Dibujo e ilustración"
-  description="Dibujos digitales e ilustraciones del área de diseño de UNICEPES. Elige una sala y recórrela en 3D."
+  description="Dibujos digitales e ilustraciones del área de diseño de UNICEPES. Elige un boleto y recorre la sala en 3D."
   showTitle={false}
   back={ROUTES.trabajos}
   image={primera}
@@ -23,473 +50,466 @@ const primera = salas.flatMap((s) => s.obras).find((o) => o.image)?.image;
     { name: "Dibujo e ilustración", href: ROUTES.ilustracion },
   ]}
 >
-  <div class="split-gallery" role="group" aria-label="Selección de sala">
-    {
-      salas.map((sala, index) => {
-        const conImagen = sala.obras.filter((o) => o.image);
-        const slides = conImagen.slice(0, SLIDES);
-        const peek = conImagen.slice(0, PEEK);
-        const extra = sala.obras.length - peek.length;
-        return (
-          <section class="portal-pane" data-index={index}>
-            <div class="backdrop" aria-hidden="true">
-              {slides.map((o, i) => (
-                <Img
-                  class:list={["slide", { on: i === 0 }]}
-                  src={o.image}
-                  alt=""
-                  widths={[640, 1100, 1600]}
-                  sizes="(min-width: 769px) 50vw, 100vw"
-                  color={o.set?.color}
-                  priority={i === 0}
-                  data-title={o.title}
-                  data-meta={o.meta}
-                />
-              ))}
-              <div class="veil" />
-            </div>
+  <div class="boletera">
+    <div class="stage">
+      <header class="intro">
+        <h1 class="intro-title">Dibujo e ilustración</h1>
+        <p class="intro-sub">Arranca la pestaña del boleto para entrar a la sala, o haz clic en él.</p>
+      </header>
 
-            <a class="pane-link" href={ROUTES.sala(sala.slug)} aria-label={`Entrar a ${sala.nombre}`} />
-
-            <div class="pane-content">
-              <header>
-                <h2 class="room-title">{sala.nombre}</h2>
-                <p class="room-desc">{sala.desc}</p>
-              </header>
-
-              {peek.length > 0 && (
-                <div class="spoiler">
-                  <p class="spoiler-label">
-                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                    Adelanto de la sala
-                  </p>
-                  <ul class="peek">
-                    {peek.map((o, i) => (
-                      <li class:list={{ on: i === 0 }} style={`--i:${i}`}>
-                        <Img src={o.image} alt="" widths={[160, 320]} sizes="(max-width: 768px) 22vw, 140px" color={o.set?.color} />
-                        {extra > 0 && i === peek.length - 1 && <span class="more">+{extra}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                  <p class="now">
-                    <span class="now-t">{slides[0]?.title}</span>
-                    <span class="now-m">{slides[0]?.meta}</span>
-                  </p>
-                </div>
-              )}
-
-              <footer class="pane-footer">
-                <p class="count">{sala.obras.length} obras en recorrido 3D</p>
-                <span class="enter-btn" aria-hidden="true">Entrar a la sala</span>
-              </footer>
-            </div>
-          </section>
-        );
-      })
-    }
-    <p class="hint">Pasa el cursor sobre una sala para ver un adelanto</p>
+      <ul class="boletos" role="list">
+        {
+          salas.map((sala, index) => {
+            const b = boletoPara(sala, index);
+            const style = [
+              `--ar:${b.ar}`,
+              `--main-w:${b.mainW}%`,
+              `--stub-x:${b.stubX}%`,
+              `--stub-w:${b.stubW}%`,
+              `--pivot-x:${b.pivotX}%`,
+              `--n:${index}`,
+            ].join(";");
+            return (
+              <li class="boleto-item">
+                <article class="ticket" style={style}>
+                  <a
+                    class="ticket-link"
+                    href={ROUTES.sala(sala.slug)}
+                    draggable="false"
+                    aria-label={`Entrar a ${sala.nombre}, ${sala.obras.length} obras en recorrido 3D`}
+                  >
+                    <img
+                      class="main"
+                      src={b.main}
+                      alt=""
+                      draggable="false"
+                      decoding="async"
+                      fetchpriority="high"
+                    />
+                    <span class="stub hint" data-stub>
+                      <img src={b.stub} alt="" draggable="false" decoding="async" />
+                    </span>
+                  </a>
+                </article>
+                <p class="meta">
+                  <span class="meta-count">{sala.obras.length} obras en recorrido 3D</span>
+                  {sala.desc && <span class="meta-desc">{sala.desc}</span>}
+                </p>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </div>
   </div>
 </AppLayout>
 
 <script>
+  type BoletoWindow = Window & { __boletosPageshow?: boolean; __boletoReveal?: { x: number; y: number } };
+
   const init = () => {
-    const root = document.querySelector<HTMLElement>(".split-gallery");
+    const root = document.querySelector<HTMLElement>(".boletera");
     if (!root || root.dataset.ready) return;
     root.dataset.ready = "1";
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const touchy = () => matchMedia("(max-width: 768px), (hover: none)").matches;
+    const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+    let busy = false;
 
-    root.querySelectorAll<HTMLElement>(".portal-pane").forEach((pane) => {
-      const slides = [...pane.querySelectorAll<HTMLElement>(".slide")];
-      const thumbs = [...pane.querySelectorAll<HTMLElement>(".peek li")];
-      const nowT = pane.querySelector<HTMLElement>(".now-t");
-      const nowM = pane.querySelector<HTMLElement>(".now-m");
-      const bd = pane.querySelector<HTMLElement>(".backdrop")!;
-      let i = 0, timer = 0;
+    root.querySelectorAll<HTMLElement>(".ticket").forEach((ticket) => {
+      const link = ticket.querySelector<HTMLAnchorElement>(".ticket-link")!;
+      const stub = ticket.querySelector<HTMLElement>("[data-stub]")!;
 
-      const show = (n: number) => {
-        if (!slides.length) return;
-        i = (n + slides.length) % slides.length;
-        slides.forEach((s, k) => s.classList.toggle("on", k === i));
-        thumbs.forEach((t, k) => t.classList.toggle("on", k === i));
-        if (nowT) nowT.textContent = slides[i].dataset.title ?? "";
-        if (nowM) nowM.textContent = slides[i].dataset.meta ?? "";
+      type Drag = { id: number; x0: number; y0: number; lx: number; ly: number; lt: number; vx: number; vy: number; moved: boolean };
+      let drag: Drag | null = null;
+      let suppress = false;
+      let bypass = false;
+      let flight: Animation | null = null;
+      const timers: number[] = [];
+
+      const threshold = () => Math.max(80, stub.getBoundingClientRect().width * 0.8);
+
+      const pose = (dx: number, dy: number) => {
+        stub.style.setProperty("--x", `${Math.max(dx * 0.55, -8)}px`);
+        stub.style.setProperty("--y", `${dy * 0.55}px`);
+        stub.style.setProperty("--r", `${clamp(dx * 0.16 + dy * 0.12, -4, 40)}deg`);
       };
-      const start = () => {
-        pane.classList.add("live");
-        if (reduce || slides.length < 2 || timer) return;
-        timer = window.setInterval(() => show(i + 1), 2200);
+      const rest = () => {
+        stub.style.setProperty("--x", "0px");
+        stub.style.setProperty("--y", "0px");
+        stub.style.setProperty("--r", "0deg");
+        ticket.style.setProperty("--pull", "0");
       };
-      const stop = () => {
-        pane.classList.remove("live");
-        clearInterval(timer);
-        timer = 0;
-        show(0);
-        bd.style.setProperty("--tx", "0px");
-        bd.style.setProperty("--ty", "0px");
+      const num = (prop: string) => parseFloat(stub.style.getPropertyValue(prop)) || 0;
+
+      const go = () => {
+        bypass = true;
+        link.click();
+        bypass = false;
       };
 
-      pane.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && start());
-      pane.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && stop());
-      pane.addEventListener("focusin", start);
-      pane.addEventListener("focusout", stop);
-      pane.addEventListener("pointermove", (e) => {
-        if (e.pointerType !== "mouse" || reduce) return;
-        const r = pane.getBoundingClientRect();
-        bd.style.setProperty("--tx", `${((e.clientX - r.left) / r.width - 0.5) * -22}px`);
-        bd.style.setProperty("--ty", `${((e.clientY - r.top) / r.height - 0.5) * -14}px`);
+      const tear = (v: { vx: number; vy: number }, tug = false) => {
+        if (busy) return;
+        busy = true;
+        suppress = true;
+        drag = null;
+        root.classList.add("busy");
+        ticket.classList.remove("grabbing");
+        ticket.classList.add("torn");
+        stub.classList.remove("dragging", "hint");
+        navigator.vibrate?.(16);
+
+        const r = stub.getBoundingClientRect();
+        (window as unknown as BoletoWindow).__boletoReveal = {
+          x: Math.round(r.left + r.width * 0.5),
+          y: Math.round(r.top + r.height * 0.35),
+        };
+
+        const cs = getComputedStyle(stub);
+        const start = cs.transform === "none" ? "translate(0px, 0px) rotate(0deg)" : cs.transform;
+        const cx = num("--x"), cy = num("--y"), ca = num("--r");
+        const vx = clamp(v.vx, -2.5, 2.5), vy = clamp(v.vy, -2.5, 2.5);
+        stub.style.transition = "none";
+
+        let frames: Keyframe[];
+        let dur: number;
+        if (reduce) {
+          frames = [{ opacity: 1 }, { opacity: 0 }];
+          dur = 220;
+        } else {
+          frames = [{ transform: start, opacity: 1, easing: "cubic-bezier(.3,.6,.4,1)" }];
+          if (tug) {
+            frames.push({ transform: "translate(10px, 8px) rotate(18deg)", opacity: 1, offset: 0.2, easing: "cubic-bezier(.2,.8,.4,1)" });
+          }
+          frames.push({
+            transform: `translate(${cx + vx * 200 + 30}px, ${cy + vy * 200 - 40}px) rotate(${ca + 28}deg)`,
+            opacity: 1,
+            offset: tug ? 0.5 : 0.35,
+            easing: "cubic-bezier(.5,0,.9,.6)",
+          });
+          frames.push({
+            transform: `translate(${cx + vx * 340 + 120}px, ${cy + 560}px) rotate(${ca + 95}deg)`,
+            opacity: 0,
+          });
+          dur = tug ? 1150 : 900;
+        }
+        flight = stub.animate(frames, { duration: dur, fill: "forwards" });
+
+        const wait = reduce ? 250 : tug ? 950 : 650;
+        timers.push(window.setTimeout(go, wait));
+      };
+
+      stub.addEventListener("pointerdown", (e) => {
+        if (busy || e.button !== 0) return;
+        drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, lt: e.timeStamp, vx: 0, vy: 0, moved: false };
+        stub.setPointerCapture(e.pointerId);
+        stub.classList.add("dragging");
+        stub.classList.remove("hint");
+        ticket.classList.add("grabbing");
       });
 
-      new IntersectionObserver(
-        (es) => es.forEach((en) => touchy() && (en.isIntersecting ? start() : stop())),
-        { threshold: 0.5 }
-      ).observe(pane);
+      stub.addEventListener("pointermove", (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.x0;
+        const dy = e.clientY - drag.y0;
+        const dt = Math.max(1, e.timeStamp - drag.lt);
+        drag.vx = drag.vx * 0.6 + ((e.clientX - drag.lx) / dt) * 0.4;
+        drag.vy = drag.vy * 0.6 + ((e.clientY - drag.ly) / dt) * 0.4;
+        drag.lx = e.clientX;
+        drag.ly = e.clientY;
+        drag.lt = e.timeStamp;
+
+        const pull = Math.hypot(dx, dy);
+        if (!drag.moved && pull > 6) drag.moved = true;
+        if (!drag.moved) return;
+
+        pose(dx, dy);
+        const thr = threshold();
+        ticket.style.setProperty("--pull", clamp(pull / thr, 0, 1).toFixed(3));
+        if (pull >= thr) tear({ vx: drag.vx, vy: drag.vy });
+      });
+
+      const release = (e: PointerEvent) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const { moved, vx, vy } = drag;
+        const pull = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
+        drag = null;
+        stub.classList.remove("dragging");
+        ticket.classList.remove("grabbing");
+        if (!moved) return;
+        suppress = true;
+        window.setTimeout(() => (suppress = false), 60);
+        if (e.type === "pointerup" && pull > threshold() * 0.45 && Math.hypot(vx, vy) > 0.9) {
+          tear({ vx, vy });
+        } else {
+          rest();
+        }
+      };
+      stub.addEventListener("pointerup", release);
+      stub.addEventListener("pointercancel", release);
+      stub.addEventListener("dragstart", (e) => e.preventDefault());
+      stub.addEventListener("animationend", () => stub.classList.remove("hint"));
+
+      link.addEventListener("click", (e) => {
+        if (bypass) return;
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        if (reduce) return;
+        e.preventDefault();
+        if (busy || suppress) return;
+        tear({ vx: 0.9, vy: -0.5 }, true);
+      });
+
+      ticket.addEventListener("boleto:reset", () => {
+        timers.splice(0).forEach(clearTimeout);
+        flight?.cancel();
+        flight = null;
+        busy = false;
+        suppress = false;
+        bypass = false;
+        drag = null;
+        root.classList.remove("busy");
+        (window as unknown as BoletoWindow).__boletoReveal = undefined;
+        ticket.classList.remove("torn", "grabbing");
+        stub.classList.remove("dragging");
+        stub.style.transition = "";
+        rest();
+      });
     });
+
+    const w = window as unknown as BoletoWindow;
+    if (!w.__boletosPageshow) {
+      w.__boletosPageshow = true;
+      document.addEventListener("astro:before-swap", (e) => {
+        const o = w.__boletoReveal;
+        if (!o) return;
+        w.__boletoReveal = undefined;
+        const html = (e as Event & { newDocument: Document }).newDocument.documentElement;
+        html.dataset.vt = "reveal";
+        html.style.setProperty("--vt-x", `${o.x}px`);
+        html.style.setProperty("--vt-y", `${o.y}px`);
+      });
+      window.addEventListener("pageshow", (e) => {
+        if (e.persisted) document.querySelectorAll(".ticket").forEach((t) => t.dispatchEvent(new Event("boleto:reset")));
+      });
+    }
   };
   init();
   document.addEventListener("astro:page-load", init);
 </script>
 
 <style is:global>
-  .split-gallery {
+  .boletera {
     --bg: light-dark(#e9e7e2, #14130f);
-    --paper: light-dark(#f2efe9, #1c1a16);
+    --glow: light-dark(#f4f1eb, #221f19);
     --ink: light-dark(#1d1a16, #f2ebdc);
-    --ink-soft: light-dark(rgba(29, 26, 22, 0.74), rgba(242, 235, 220, 0.74));
+    --ink-soft: light-dark(rgba(29, 26, 22, 0.72), rgba(242, 235, 220, 0.72));
     --line: light-dark(rgba(29, 26, 22, 0.18), rgba(242, 235, 220, 0.18));
-    --glass: light-dark(rgba(255, 255, 255, 0.55), rgba(20, 19, 15, 0.55));
-    --amber: light-dark(#a8650f, #e0a050);
     --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  .split-gallery {
+  .boletera {
     position: relative;
     display: flex;
     width: 100%;
     height: 100%;
     min-height: 0;
-    overflow: hidden;
-    background: var(--bg);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     color: var(--ink);
     font-family: "DM Sans Variable", system-ui, sans-serif;
   }
-
-  .portal-pane {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    border-right: 1px solid var(--line);
-    transition: flex 0.7s var(--ease);
-  }
-  .portal-pane:last-of-type {
-    border-right: 0;
-  }
-
-  .backdrop {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    overflow: hidden;
-    --tx: 0px;
-    --ty: 0px;
-  }
-  .slide {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0;
-    filter: blur(18px) saturate(0.6);
-    transform: scale(1.1) translate(var(--tx), var(--ty));
-    transition:
-      opacity 1s ease,
-      filter 0.9s var(--ease),
-      transform 0.6s ease-out;
-  }
-  .slide.on {
-    opacity: 1;
-  }
-  .live .slide {
-    filter: blur(0) saturate(1.05);
-  }
-
-  .veil {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
+  .boletera.busy {
     pointer-events: none;
-    background:
-      linear-gradient(to top, var(--paper) 0%, color-mix(in srgb, var(--paper) 80%, transparent) 42%, transparent 80%),
-      linear-gradient(to bottom, color-mix(in srgb, var(--paper) 65%, transparent), transparent 38%);
-  }
-  .veil::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--paper);
-    opacity: 0.5;
-    transition: opacity 0.7s var(--ease);
-  }
-  .live .veil::after {
-    opacity: 0.08;
   }
 
-  .pane-link {
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-  }
-  .pane-link:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: -6px;
-  }
-
-  .pane-content {
-    position: relative;
-    z-index: 3;
+  .boletera .stage {
+    margin: auto;
     box-sizing: border-box;
-    width: min(100%, 460px);
-    height: min(80%, 660px);
-    padding: 40px;
+    width: 100%;
+    padding: clamp(28px, 6vh, 64px) 20px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 24px;
-    pointer-events: none;
+    align-items: center;
+    gap: clamp(28px, 5vh, 52px);
   }
 
-  .room-title {
-    margin: 0;
-    font: italic 400 clamp(38px, 4.4vw, 64px) / 1.04 "Bodoni Moda Variable", Georgia, serif;
-    letter-spacing: -0.015em;
-    text-shadow: 0 0 28px var(--paper);
+  .boletera .intro {
+    text-align: center;
   }
-  .room-desc {
-    margin: 14px 0 0;
-    max-width: 38ch;
+  .boletera .intro-title {
+    margin: 0;
+    font: italic 400 clamp(34px, 4vw, 56px) / 1.05 "Bodoni Moda Variable", Georgia, serif;
+    letter-spacing: -0.015em;
+  }
+  .boletera .intro-sub {
+    margin: 12px auto 0;
+    max-width: 44ch;
     font-size: 15px;
-    font-weight: 400;
     line-height: 1.6;
     color: var(--ink-soft);
-    text-shadow: 0 0 18px var(--paper);
+  }
+
+  .boletera .boletos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(32px, 5vh, 56px) clamp(32px, 4vw, 64px);
+  }
+  .boletera .boleto-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .boletera .ticket {
+    position: relative;
+    width: min(92vw, 760px);
+    aspect-ratio: var(--ar);
+    filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.28)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
+    transition: transform 0.5s var(--ease);
+  }
+  @media (hover: hover) {
+    .boletera .ticket:not(.torn):hover {
+      transform: translateY(-4px);
+    }
+  }
+
+  .boletera .ticket-link {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: 18px;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .boletera .ticket-link:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 8px;
+  }
+  .boletera .ticket-link img {
+    display: block;
+    pointer-events: none;
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+
+  .boletera .main {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--main-w);
+    height: 100%;
+    cursor: pointer;
+    transform: translateX(calc(var(--pull, 0) * -5px));
+    transition: transform 0.45s var(--spring);
+  }
+  .boletera .ticket.grabbing .main {
+    transition: none;
+  }
+  .boletera .ticket.torn .main {
+    animation: boleto-recoil 0.6s var(--ease) both;
+  }
+  @keyframes boleto-recoil {
+    0% {
+      transform: translateX(0);
+    }
+    22% {
+      transform: translateX(-12px) rotate(-0.5deg);
+    }
+    100% {
+      transform: translateX(-4px) rotate(0deg);
+    }
+  }
+
+  .boletera .stub {
+    --hover-r: 0deg;
+    position: absolute;
+    top: 0;
+    left: var(--stub-x);
+    width: var(--stub-w);
+    height: 100%;
+    z-index: 2;
+    cursor: grab;
+    touch-action: none;
+    transform-origin: var(--pivot-x) 8%;
+    transform: translate(var(--x, 0px), var(--y, 0px)) rotate(calc(var(--r, 0deg) + var(--hover-r)));
+    transition: transform 0.65s var(--spring);
+    will-change: transform;
+  }
+  .boletera .stub img {
+    width: 100%;
+    height: 100%;
+  }
+  .boletera .stub.dragging {
+    transition: none;
+    cursor: grabbing;
+  }
+  @media (hover: hover) {
+    .boletera .ticket:not(.torn):not(.grabbing) .stub:hover {
+      --hover-r: 6deg;
+    }
+  }
+  
+  .boletera .stub.hint {
+    animation: boleto-tug 1.2s var(--ease) calc(0.8s + var(--n, 0) * 0.45s) 1;
+  }
+  @keyframes boleto-tug {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    35% {
+      transform: rotate(8deg);
+    }
+    55% {
+      transform: rotate(2deg);
+    }
+    75% {
+      transform: rotate(5deg);
+    }
+  }
+
+  .boletera .meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    max-width: min(92vw, 520px);
+    text-align: center;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .boletera .meta-count {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .boletera .meta-desc {
     display: -webkit-box;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
-  .spoiler-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 10px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--amber);
-  }
-  .spoiler-label svg {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .peek {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-  }
-  .peek li {
-    position: relative;
-    aspect-ratio: 4 / 5;
-    overflow: hidden;
-    border-radius: 6px;
-    border: 1px solid var(--line);
-    background: var(--glass);
-    opacity: 0.8;
-    transition:
-      opacity 0.4s,
-      border-color 0.4s;
-  }
-  .peek li.on {
-    opacity: 1;
-    border-color: var(--amber);
-  }
-  .peek img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    filter: blur(10px) saturate(0.5);
-    transform: scale(1.2);
-    transition:
-      filter 0.7s ease calc(var(--i) * 90ms),
-      transform 0.7s ease calc(var(--i) * 90ms);
-  }
-  .live .peek img {
-    filter: none;
-    transform: scale(1);
-  }
-  .more {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--ink);
-    background: color-mix(in srgb, var(--paper) 60%, transparent);
-  }
-  .now {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-height: 2.9em;
-    margin: 10px 0 0;
-    font-size: 13px;
-    color: var(--ink-soft);
-  }
-  .now-t {
-    font: italic 400 17px / 1.2 "Bodoni Moda Variable", Georgia, serif;
-    color: var(--ink);
-    opacity: 0;
-    transition: opacity 0.5s;
-  }
-  .now-m {
-    opacity: 0;
-    transition: opacity 0.5s 0.1s;
-  }
-  .live .now-t,
-  .live .now-m {
-    opacity: 1;
-  }
-
-  .count {
-    margin: 0 0 14px;
-    font-size: 13px;
-    color: var(--ink-soft);
-  }
-  .enter-btn {
-    display: inline-block;
-    padding: 13px 26px;
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    color: var(--ink);
-    border: 1px solid var(--line);
-    border-radius: 40px;
-    background: var(--glass);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    transition:
-      background 0.4s var(--ease),
-      color 0.4s var(--ease),
-      border-color 0.4s var(--ease);
-  }
-  .live .enter-btn {
-    background: var(--ink);
-    color: var(--paper);
-    border-color: var(--ink);
-  }
-
-  .hint {
-    position: absolute;
-    left: 50%;
-    bottom: 20px;
-    z-index: 5;
-    margin: 0;
-    padding: 8px 16px;
-    transform: translateX(-50%);
-    font-size: 13px;
-    color: var(--ink-soft);
-    background: var(--glass);
-    border: 1px solid var(--line);
-    border-radius: 99px;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    pointer-events: none;
-    white-space: nowrap;
-    transition: opacity 0.4s;
-  }
-  .split-gallery:has(.live) .hint {
-    opacity: 0;
-  }
-  @media (hover: none), (max-width: 768px) {
-    .hint {
-      display: none;
-    }
-  }
-
-  @media (min-width: 769px) {
-    .split-gallery:has(.portal-pane.live) .portal-pane:not(.live) {
-      flex: 0.75;
-    }
-    .split-gallery:has(.portal-pane.live) .portal-pane:not(.live) .veil::after {
-      opacity: 0.82;
-    }
-    .split-gallery .portal-pane.live {
-      flex: 1.3;
-    }
-  }
-
-  @media (max-width: 768px) {
-    .split-gallery {
-      flex-direction: column;
-      height: 100%;
-      min-height: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-    }
-    .portal-pane {
-      flex: none;
-      width: 100%;
-      height: auto;
-      min-height: auto;
-      border-right: 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .pane-content {
-      width: 100%;
-      height: auto;
-      min-height: auto;
-      padding: 3.5rem 1.5rem;
-      justify-content: flex-start;
-      gap: 1.5rem;
-    }
-    .room-title {
-      font-size: clamp(32px, 8vw, 44px);
-    }
-    
-    .room-desc {
-      font-size: 14.5px;
-      display: block;
-      overflow: visible;
-      text-overflow: unset;
-      max-width: 100%;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .portal-pane,
-    .slide,
-    .peek img,
-    .veil::after {
+    .boletera .ticket,
+    .boletera .main,
+    .boletera .stub {
       transition-duration: 0.01ms;
+    }
+    .boletera .stub.hint,
+    .boletera .ticket.torn .main {
+      animation: none;
     }
   }
 </style>

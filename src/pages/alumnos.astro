@@ -1,7 +1,6 @@
 ---
 import AppLayout from "../layouts/AppLayout.astro";
 import Credential from "../components/alumnos/Credential.astro";
-import Watermark from "../components/ui/Watermark.astro";
 import backIcon from "../assets/back.svg";
 import { alumnos as lista } from "../data/alumnos";
 import { loadImage } from "../lib/images";
@@ -46,6 +45,8 @@ const alumnos = await Promise.all(lista.map(async (a) => ({ ...a, photo: await l
                                 name={alumno.name}
                                 semester={alumno.semester}
                                 photo={alumno.photo}
+                                color={alumno.color}
+                                social={alumno.social}
                             />
                         </div>
                     ))
@@ -90,82 +91,38 @@ const alumnos = await Promise.all(lista.map(async (a) => ({ ...a, photo: await l
     .carrusel-wrapper {
         position: relative;
         min-height: 0;
-        z-index: 2;
-    }
-
-    #carrusel-container {
-        position: absolute;
-        inset: 0;
-        --card-w: clamp(120px, min(45vw, 28dvh), 300px);
-        --card-h: clamp(200px, 38dvh, 380px);
-        touch-action: pan-y;
-        cursor: grab;
-        user-select: none;
-        -webkit-user-select: none;
-        -webkit-tap-highlight-color: transparent;
-        outline: none;
-    }
-
-    .carrusel-item {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: var(--card-w);
-        opacity: 0;
-        will-change: transform, opacity;
-    }
-
-    .container__buttons {
-        position: relative;
-        justify-self: center;
-        z-index: 10;
-        width: 240px;
-        height: clamp(60px, 9dvh, 80px);
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        align-items: center;
-        background: var(--pill);
-        border-radius: 40px 40px 0 0;
-        box-sizing: content-box;
-        padding-bottom: env(safe-area-inset-bottom);
-    }
-
-    .carrusel-wrapper {
-        position: relative;
-        flex: 1;
-        min-height: 0;
         width: 100%;
         z-index: 2;
+        -webkit-mask-image: linear-gradient(
+            to bottom,
+            transparent 0%,
+            #000000c8 7%,
+            #00000075 95%,
+            transparent 100%
+        );
+        mask-image: linear-gradient(
+            to bottom,
+            transparent 0%,
+            #000000c8 7%,
+            #00000075 95%,
+            transparent 100%
+        );
+    }
+
+    :root:not([data-theme="dark"]) .carrusel-wrapper {
+        filter: brightness(0.96);
     }
 
     #carrusel-container {
         position: absolute;
         inset: 0;
-        --card-w: clamp(180px, min(50vw, 30dvh), 400px);
-        --card-h: calc(
-            var(--card-w) * 1.5
-        );
+        --card-w: clamp(150px, min(42vw, calc((100dvh - 280px) / 2.25)), 340px);
         touch-action: pan-y;
         cursor: grab;
         user-select: none;
         -webkit-user-select: none;
         -webkit-tap-highlight-color: transparent;
         outline: none;
-    }
-
-    .container__buttons {
-        position: relative;
-        justify-self: center;
-        z-index: 10;
-        width: 240px;
-        height: clamp(60px, 9dvh, 80px);
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        align-items: center;
-        background: var(--pill);
-        border-radius: 40px 40px 0 0;
-        box-sizing: content-box;
-        padding-bottom: env(safe-area-inset-bottom);
     }
 
     #carrusel-container.dragging {
@@ -185,6 +142,21 @@ const alumnos = await Promise.all(lista.map(async (a) => ({ ...a, photo: await l
         width: var(--card-w);
         opacity: 0;
         will-change: transform, opacity;
+    }
+
+    .container__buttons {
+        position: relative;
+        justify-self: center;
+        z-index: 10;
+        width: 240px;
+        height: clamp(60px, 9dvh, 80px);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        background: var(--pill);
+        border-radius: 40px 40px 0 0;
+        box-sizing: content-box;
+        padding-bottom: env(safe-area-inset-bottom);
     }
 
     .nav-btn {
@@ -228,7 +200,7 @@ const alumnos = await Promise.all(lista.map(async (a) => ({ ...a, photo: await l
 
     @media (max-width: 640px) {
         #carrusel-container {
-            --card-w: min(72vw, 340px, calc((100dvh - 300px) / 1.45));
+            --card-w: min(62vw, 300px, calc((100dvh - 300px) / 2.25));
         }
 
         .container__buttons {

@@ -1,4 +1,4 @@
-export {};
+import { onPage } from './lifecycle';
 
 const STICKER_CFG = {
     dragThreshold: 5,
@@ -23,11 +23,11 @@ type ActiveDrag = {
     moved: boolean;
 };
 
-function initStickers(root: HTMLElement) {
+function initStickers(root: HTMLElement, signal: AbortSignal): () => void {
     const stickers: StickerItem[] = Array.from(
         root.querySelectorAll<HTMLElement>('.sticker-item'),
     ).map((el) => ({ el, x: 0, y: 0, fx: 0, fy: 0 }));
-    if (!stickers.length) return;
+    if (!stickers.length) return () => {};
 
     root.querySelectorAll('a, img').forEach((n) => n.setAttribute('draggable', 'false'));
 
@@ -86,7 +86,7 @@ function initStickers(root: HTMLElement) {
             moved: false,
         };
         bringToFront(item);
-    });
+    }, { signal });
 
     root.addEventListener('pointermove', (e) => {
         if (!active || e.pointerId !== active.id) return;
@@ -106,7 +106,7 @@ function initStickers(root: HTMLElement) {
         active.item.y = active.oy + dy;
         apply(active.item);
         fit(active.item);
-    });
+    }, { signal });
 
     function endDrag(e: PointerEvent) {
         if (!active || e.pointerId !== active.id) return;
@@ -115,8 +115,8 @@ function initStickers(root: HTMLElement) {
         active = null;
     }
 
-    root.addEventListener('pointerup', endDrag);
-    root.addEventListener('pointercancel', endDrag);
+    root.addEventListener('pointerup', endDrag, { signal });
+    root.addEventListener('pointercancel', endDrag, { signal });
 
     root.addEventListener(
         'click',
@@ -127,10 +127,10 @@ function initStickers(root: HTMLElement) {
                 wasDragged = false;
             }
         },
-        true,
+        { capture: true, signal },
     );
 
-    root.addEventListener('dragstart', (e) => e.preventDefault());
+    root.addEventListener('dragstart', (e) => e.preventDefault(), { signal });
 
     root.addEventListener('keydown', (e) => {
         if (!e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -150,9 +150,9 @@ function initStickers(root: HTMLElement) {
         apply(item);
         fit(item);
         remember(item);
-    });
+    }, { signal });
 
-    new ResizeObserver(() => {
+    const resizeObserver = new ResizeObserver(() => {
         const { width, height } = root.getBoundingClientRect();
         if (!width || !height) return;
         for (const s of stickers) {
@@ -161,8 +161,14 @@ function initStickers(root: HTMLElement) {
             apply(s);
             fit(s);
         }
-    }).observe(root);
+    });
+    resizeObserver.observe(root);
+
+    return () => resizeObserver.disconnect();
 }
 
-const stickerRoot = document.getElementById('sticker-container');
-if (stickerRoot) initStickers(stickerRoot);
+onPage((signal) => {
+    const root = document.getElementById('sticker-container');
+    if (!root) return;
+    return initStickers(root, signal);
+});

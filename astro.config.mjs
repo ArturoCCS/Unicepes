@@ -7,6 +7,7 @@ const site = process.env.SITE_URL ?? 'https://example.com';
 const NO_SITEMAP = ['/coming-soon', '/sobre-la-carrera'];
 
 export default defineConfig({
+  prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
   site,
 
   redirects: {
@@ -26,8 +27,6 @@ export default defineConfig({
       filter: (page) => !NO_SITEMAP.some((p) => page.includes(p)),
     }),
   ],
-
-  prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
 
   image: {
     service: { entrypoint: 'astro/assets/services/sharp', config: { limitInputPixels: false } },

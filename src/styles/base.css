@@ -22,6 +22,16 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+body.app-shell.is-immersive {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+body.app-shell.is-immersive > main {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
 h1,
 h2,
 h3 {

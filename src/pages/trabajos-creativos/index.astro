@@ -15,6 +15,7 @@ const stickers = await Promise.all(
     })),
 );
 ---
+
 <AppLayout
     title="Trabajos creativos"
     description="Trabajos creativos del área de diseño de UNICEPES: dibujo e ilustración, diseño de marca, diseño gráfico, fotografía e hipermedia."
@@ -26,39 +27,52 @@ const stickers = await Promise.all(
     ]}
 >
     <div id="page-bg" class="page-background glass-bg">
-        <Watermark text="Trabajos Creativos" wrap size="lg" />
+        <div class="stage">
+            <Watermark text="Trabajos Creativos" wrap size="lg" />
 
-        <div class="sticker-wrapper">
-            <ul id="sticker-container" aria-label="Categorías de trabajos" tabindex="0">
-                {
-                    stickers.map((s) => (
-                        <li
-                            class="sticker-item"
-                            style={`--top: ${s.top}; --left: ${s.left}; --rot: ${s.rotate};`}
-                        >
-                            <Sticker name={s.name} link={s.href} size={s.size} icon={s.icon} hoverIcon={s.hoverIcon} />
-                        </li>
-                    ))
-                }
+            <ul
+                id="sticker-container"
+                aria-label="Categorías de trabajos"
+                tabindex="0"
+            >
+                {stickers.map((s) => (
+                    <li
+                        class="sticker-item"
+                        style={`--top: ${s.top}; --left: ${s.left}; --rot: ${s.rotate};`}
+                    >
+                        <Sticker
+                            name={s.name}
+                            link={s.href}
+                            size={s.size}
+                            icon={s.icon}
+                            hoverIcon={s.hoverIcon}
+                        />
+                    </li>
+                ))}
             </ul>
         </div>
     </div>
 </AppLayout>
 
 <style>
-
     .page-background {
-        --sticker-base: clamp(96px, 24vw, 160px);
-        position: relative;
-        width: 100%;
-        min-height: 0;
-        overflow: hidden;
-    }
-
-    .sticker-wrapper {
         position: relative;
         width: 100%;
         height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        container-type: size;
+        display: grid;
+        place-items: center;
+    }
+
+    .stage {
+        --ratio: 1.54;
+        --sticker-base: 11.8cqw;
+        position: relative;
+        aspect-ratio: var(--ratio);
+        width: min(100cqw, calc(100cqh * var(--ratio)));
+        container-type: inline-size;
     }
 
     #sticker-container {
@@ -69,6 +83,12 @@ const stickers = await Promise.all(
         inset: 0;
         z-index: 2;
         outline: none;
+    }
+
+    .sticker-wrapper {
+        position: relative;
+        width: 100%;
+        height: 100%;
     }
 
     .sticker-item {
@@ -97,43 +117,9 @@ const stickers = await Promise.all(
         transform: translate(-50%, -50%) rotate(0deg) scale(1.12);
         z-index: 50;
     }
-
-    @media (max-width: 768px) {
-        .page-background {
-            height: 100%;
-            min-height: 0;
-            overflow-y: auto;
-            overscroll-behavior: contain;
-        }
-        #sticker-container {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            gap: 2.5rem;
-            padding: 6rem 1.5rem 4rem 1.5rem;
-            inset: auto;
-            align-items: center;
-        }
-        .sticker-item {
-            position: relative;
-            top: auto !important;
-            left: auto !important;
-            transform: rotate(var(--rot)) !important;
-            width: 100%;
-            display: flex;
-            justify-content: center;
-        }
-        .sticker-item :global(a), 
-        .sticker-item :global(.sticker) {
-            max-width: 100%;
-            box-sizing: border-box;
-        }
-        .sticker-item:hover {
-            transform: rotate(0deg) scale(1.05) !important;
-        }
-    }
 </style>
 
 <script>
     import "../../scripts/sticker-drag";
 </script>
+

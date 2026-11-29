@@ -7,15 +7,16 @@ interface Props extends SEOProps {
   back?: string;
   showTitle?: boolean;
   scroll?: boolean;
+  immersive?: boolean;
 }
 
-const { back, showTitle = true, scroll = false, ...seo } = Astro.props;
+const { back, showTitle = true, scroll = false, immersive = false, ...seo } = Astro.props;
 ---
 
-<BaseLayout {...seo} bodyClass="app-shell">
+<BaseLayout {...seo} bodyClass={immersive ? 'app-shell is-immersive' : 'app-shell'}>
   <slot name="head" slot="head" />
-  <Nav title={seo.title} back={back} showTitle={showTitle} />
-  <main id="contenido" class:list={{ 'is-scroll': scroll }}>
+  <Nav title={seo.title} back={back} showTitle={showTitle} floating={immersive} />
+  <main id="contenido" class:list={{ 'is-scroll': scroll, 'is-immersive': immersive }}>
     <slot />
   </main>
 </BaseLayout>
