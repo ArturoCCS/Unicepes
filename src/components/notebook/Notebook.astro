@@ -1,0 +1,360 @@
+---
+/**
+ * Libreta interactiva de "Sobre la carrera".
+ *
+ * Las páginas se declaran aquí como <template data-face="n"> y el script
+ * (src/scripts/notebook.ts) las voltea como hojas reales. Los números de
+ * página y de pestaña se calculan solos a partir de src/data/carrera.ts.
+ */
+import './notebook.css';
+import NotebookCover from './NotebookCover.astro';
+import {
+  SECTIONS,
+  AREAS,
+  FAQ_SECTION_ID,
+  WELCOME,
+  OBJETIVO,
+  INGRESO,
+  MAPA,
+  EGRESO,
+  FAQS,
+  CONTACTO,
+  type Section,
+} from '../../data/carrera';
+
+interface Props {
+  /** Abre la libreta sola poco después de cargar (la tapa se ve un instante). */
+  autoOpen?: boolean;
+  /** Nombre de view-transition para el objeto compartido con la portada. */
+  transitionName?: string;
+}
+const { autoOpen = true, transitionName = 'libreta' } = Astro.props;
+
+/* ---- 1. Construir la lista de caras -------------------------------------- */
+
+type Face =
+  | { kind: 'cover' }
+  | { kind: 'welcome' }
+  | { kind: 'index' }
+  | { kind: 'divider'; section: Section }
+  | { kind: 'objetivo'; section: Section }
+  | { kind: 'ingreso'; section: Section }
+  | { kind: 'periodos'; section: Section; chunk: number }
+  | { kind: 'legend'; section: Section }
+  | { kind: 'egreso'; section: Section }
+  | { kind: 'faq'; section: Section }
+  | { kind: 'notes'; section: Section };
+
+const faces: Face[] = [{ kind: 'cover' }, { kind: 'welcome' }, { kind: 'index' }];
+const meta: Array<{ section: Section; startFace: number; startSpread: number; endSpread: number }> = [];
+
+for (const section of SECTIONS) {
+  const startFace = faces.length; // siempre impar: cara izquierda de un spread
+  faces.push({ kind: 'divider', section });
+  switch (section.id) {
+    case 'objetivo':
+      faces.push({ kind: 'objetivo', section });
+      break;
+    case 'perfil-de-ingreso':
+      faces.push({ kind: 'ingreso', section });
+      break;
+    case 'mapa-curricular':
+      for (let c = 0; c < Math.ceil(MAPA.periodos.length / 2); c++) faces.push({ kind: 'periodos', section, chunk: c });
+      faces.push({ kind: 'legend', section });
+      break;
+    case 'perfil-de-egreso':
+      faces.push({ kind: 'egreso', section });
+      break;
+    case FAQ_SECTION_ID:
+      faces.push({ kind: 'faq', section });
+      break;
+    default:
+      faces.push({ kind: 'notes', section });
+  }
+  if ((faces.length - startFace) % 2 !== 0) faces.push({ kind: 'notes', section });
+  meta.push({
+    section,
+    startFace,
+    startSpread: (startFace + 1) / 2,
+    endSpread: (faces.length - 1) / 2,
+  });
+}
+const TOTAL_SPREADS = (faces.length - 1) / 2;
+
+const areaById = new Map(AREAS.map((a) => [a.id, a]));
+const tone = (t: string) => `--tone:var(--c-${t})`;
+const headLeft = 'Sobre la carrera';
+---
+
+<section
+  class="nb"
+  data-notebook
+  data-spreads={TOTAL_SPREADS}
+  data-autoopen={autoOpen}
+  data-open="false"
+  data-mode="double"
+  aria-label="Libreta con la información de la carrera"
+>
+  <div class="nb__stage">
+    <div class="nb__book" data-book>
+      <div class="nb__stack nb__stack--l" aria-hidden="true"></div>
+      <div class="nb__stack nb__stack--r" aria-hidden="true"></div>
+
+      <nav class="nb__tabs" aria-label="Secciones de la libreta">
+        {
+          meta.map(({ section, startSpread, endSpread, startFace }, i) => (
+            <button
+              type="button"
+              class="nbtab"
+              style={`--i:${i};${tone(section.tone)}`}
+              data-tab
+              data-go-section={section.id}
+              data-section={section.id}
+              data-spread={startSpread}
+              data-end={endSpread}
+              aria-label={`${section.title}, página ${startFace}`}
+            >
+              <span class="nbtab__label">{section.tab}</span>
+            </button>
+          ))
+        }
+      </nav>
+
+      <div class="nb__paper nb__page nb__page--left is-l" data-slot="left" data-empty="true">
+        <div class="nb__in"></div>
+      </div>
+      <div class="nb__paper nb__page nb__page--right is-r" data-slot="right" transition:name={transitionName}>
+        <div class="nb__in"></div>
+      </div>
+
+      <span class="nb__cast nb__cast--l" data-cast="left" aria-hidden="true"></span>
+      <span class="nb__cast nb__cast--r" data-cast="right" aria-hidden="true"></span>
+
+      <div class="nb__leaf" data-leaf hidden aria-hidden="true">
+        <div class="nb__paper nb__face nb__face--front is-r">
+          <div class="nb__in"></div>
+          <span class="nb__shade" data-shade="front"></span>
+        </div>
+        <div class="nb__paper nb__face nb__face--back is-l">
+          <div class="nb__in"></div>
+          <span class="nb__shade" data-shade="back"></span>
+        </div>
+      </div>
+
+      <div class="nb__rings" aria-hidden="true">
+        <span class="nb__rod"></span>
+        {Array.from({ length: 6 }, (_, i) => <span class="nb__ring" style={`--r:${i}`}></span>)}
+      </div>
+    </div>
+
+    <div class="nb__controls">
+      <button type="button" class="nb__nav" data-action="prev" aria-label="Página anterior">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+      <span class="nb__counter" data-counter>Portada</span>
+      <button type="button" class="nb__nav" data-action="next" aria-label="Página siguiente">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+    </div>
+
+    <button type="button" class="nb__help" data-go-section={FAQ_SECTION_ID} data-go-page="content" aria-label="¿Tienes dudas? Ir a las preguntas frecuentes">
+      <span class="nb__help-pill">¿Tienes dudas? Consulta aquí</span>
+      <span class="nb__help-dot" aria-hidden="true">?</span>
+    </button>
+  </div>
+
+  <p class="sr-only" data-live aria-live="polite"></p>
+
+  <!-- Contenido de cada cara. El script las clona dentro de la libreta. -->
+  <div hidden>
+    {
+      faces.map((face, n) => {
+        const isLeft = n % 2 === 1;
+        const sec = 'section' in face ? face.section : undefined;
+        const head = isLeft ? headLeft : (sec?.title ?? 'Contenido');
+        return (
+          <template data-face={n}>
+            {face.kind === 'cover' && <NotebookCover interactive sticky="Toca para abrir" />}
+
+            {face.kind === 'welcome' && (
+              <div class="pg pg--welcome" data-kind="welcome">
+                <p class="pg__head">{head}</p>
+                <div class="pg__body">
+                  <p class="hand hand--xl">{WELCOME.note}</p>
+                  <p class="hand">{WELCOME.hint}</p>
+                  <svg class="doodle" viewBox="0 0 120 90" aria-hidden="true">
+                    <path d="M8 12 C 40 4, 92 10, 104 62" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+                    <path d="M88 54 L104 64 L112 46" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </div>
+                <p class="pg__foot">{n}</p>
+              </div>
+            )}
+
+            {face.kind === 'index' && (
+              <div class="pg pg--index" data-kind="index">
+                <p class="pg__head">{head}</p>
+                <div class="pg__body">
+                  <h2 class="pg__title">Contenido</h2>
+                  <ul class="toc">
+                    {meta.map(({ section, startFace }) => (
+                      <li>
+                        <button type="button" class="toc__item" data-go-section={section.id} style={tone(section.tone)}>
+                          <span class="toc__dot" aria-hidden="true" />
+                          <span class="toc__name">{section.title}</span>
+                          <span class="toc__lead" aria-hidden="true" />
+                          <span class="toc__page">{startFace}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <p class="pg__foot">{n}</p>
+              </div>
+            )}
+
+            {face.kind === 'divider' && (
+              <div class="pg pg--divider" data-kind="divider" style={tone(face.section.tone)}>
+                <div class="pg__body">
+                  <h2 class="divider__title">{face.section.title}</h2>
+                  <p class="hand hand--lg">{face.section.note}</p>
+                </div>
+              </div>
+            )}
+
+            {face.kind === 'objetivo' && (
+              <div class="pg" data-kind="objetivo" style={tone(face.section.tone)}>
+                <p class="pg__head">{head}</p>
+                <div class="pg__body">
+                  <p class="lead">{OBJETIVO.lead}</p>
+                  <p class="copy">{OBJETIVO.body}</p>
+                  <h3 class="pg__sub">Al terminar podrás</h3>
+                  <ul class="dots">
+                    {OBJETIVO.logros.map((l) => <li>{l}</li>)}
+                  </ul>
+                  <p class="hand hand--note">{OBJETIVO.note}</p>
+                </div>
+                <p class="pg__foot">{n}</p>
+              </div>
+            )}
+
+            {face.kind === 'ingreso' && (
+              <div class="pg" data-kind="ingreso" style={tone(face.section.tone)}>
+                <p class="pg__head">{head}</p>
+                <div class="pg__body">
+                  <p class="lead">{INGRESO.lead}</p>
+                  <div class="groups">
+                    {INGRESO.grupos.map((g) => (
+                      <section>
+                        <h3 class="pg__sub">{g.titulo}</h3>
+                        <ul class="dots">
+                          {g.items.map((it) => <li>{it}</li>)}
+                        </ul>
+                      </section>
+                    ))}
+                  </div>
+                </div>
+                <p class="pg__foot">{n}</p>
+              </div>
+            )}
+
+            {face.kind === 'periodos' && (
+              <div class="pg" data-kind="periodos" style={tone(face.section.tone)}>
+                <p class="pg__head">{head}</p>
+                <div class="pg__body pg__body--tight">
+                  {MAPA.periodos.slice(face.chunk * 2, face.chunk * 2 + 2).map((materias, k) => (
+                    <section class="term">
+                      <h3 class="term__title">{`${MAPA.periodo} ${face.chunk * 2 + k + 1}`}</h3>
+                      <ul class="term__list">
+                        {materias.map((m) => (
+                          <li style={tone(areaById.get(m.a)?.tone ?? 'pink')}>
+                            <span class="dot" aria-hidden="true" />
+                            <span>{m.n}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+                <p class="pg__foot">{n}</p>
+              </div>
+            )}
+
+            {face.kind === 'legend' && (
+              <div class="pg" data-kind="legend" style={tone(face.section.tone)}>
+                <p class="pg__head">{head}</p>
+                <div class="pg__body">
+                  <h3 class="pg__title pg__title--sm">Áreas de formación</h3>
+                  <ul class="legend">
+                    {AREAS.map((a) => (
+                      <li style={tone(a.tone)}>
+                        <span class="dot dot--lg" aria-hidden="true" />
+                        <span>{a.nombre}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p class="hand hand--note">{MAPA.note}</p>
+                </div>
+                <p class="pg__foot">{n}</p>
+              </div>
+            )}
+
+            {face.kind === 'egreso' && (
+              <div class="pg" data-kind="egreso" style={tone(face.section.tone)}>
+                <p class="pg__head">{head}</p>
+                <div class="pg__body">
+                  <p class="lead">{EGRESO.lead}</p>
+                  <ul class="dots">
+                    {EGRESO.competencias.map((c) => <li>{c}</li>)}
+                  </ul>
+                  <h3 class="pg__sub">Dónde puedes trabajar</h3>
+                  <ul class="chips">
+                    {EGRESO.campos.map((c) => <li>{c}</li>)}
+                  </ul>
+                  <p class="hand hand--note">{EGRESO.note}</p>
+                </div>
+                <p class="pg__foot">{n}</p>
+              </div>
+            )}
+
+            {face.kind === 'faq' && (
+              <div class="pg" data-kind="faq" style={tone(face.section.tone)}>
+                <p class="pg__head">{head}</p>
+                <div class="pg__body pg__body--tight">
+                  <div class="faq">
+                    {FAQS.map((f) => (
+                      <details name="faq">
+                        <summary>{f.q}</summary>
+                        <p>{f.a}</p>
+                      </details>
+                    ))}
+                  </div>
+                  {CONTACTO && (
+                    <a class="faq__more" href={CONTACTO.href}>
+                      {CONTACTO.texto}
+                    </a>
+                  )}
+                </div>
+                <p class="pg__foot">{n}</p>
+              </div>
+            )}
+
+            {face.kind === 'notes' && (
+              <div class="pg pg--notes" data-kind="notes">
+                <p class="pg__head">{head}</p>
+                <div class="pg__body">
+                  <p class="hand hand--lg">Notas</p>
+                </div>
+                <p class="pg__foot">{n}</p>
+              </div>
+            )}
+          </template>
+        );
+      })
+    }
+  </div>
+</section>
+
+<script>
+  import '../../scripts/notebook';
+</script>

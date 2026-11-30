@@ -16,7 +16,7 @@ const opt = (name, fallback) => {
 };
 
 const CFG = {
-  dir: path.resolve(ROOT, opt('dir', 'src/assets')),
+  dir: path.resolve(ROOT, opt('dir', '../src/assets')),
   backupDir: path.resolve(ROOT, opt('backup', 'originals')),
   max: Number(opt('max', 2560)),
   quality: Number(opt('quality', 85)),
