@@ -1,0 +1,37 @@
+---
+/**
+ * Tapa cerrada de la libreta. Se usa en dos lugares:
+ *  1) como cara 0 dentro de <Notebook />
+ *  2) dentro de <LibretaObjeto /> (el objeto de la portada)
+ * Así el objeto de la portada y la libreta son literalmente lo mismo.
+ */
+import Sticky from './Sticky.astro';
+
+interface Props {
+  title?: string;
+  kicker?: string;
+  tagline?: string;
+  sticky?: string;
+  /** Si es true, la tapa es un botón que abre la libreta (data-action="open"). */
+  interactive?: boolean;
+}
+const {
+  title = 'Sobre la carrera',
+  kicker = 'Diseño · UNICEPES',
+  tagline = 'Lo esencial, en una libreta',
+  sticky = 'Toca para abrir',
+  interactive = false,
+} = Astro.props;
+const Tag = interactive ? 'button' : 'div';
+---
+
+<Tag class="cover" data-kind="cover" {...(interactive ? { type: 'button', 'data-action': 'open', 'aria-label': 'Abrir la libreta' } : {})}>
+  <span class="cover__spine" aria-hidden="true"></span>
+  <span class="cover__band" aria-hidden="true"></span>
+  <span class="cover__label">
+    <span class="cover__kicker">{kicker}</span>
+    <span class="cover__title">{title}</span>
+    <span class="cover__tagline">{tagline}</span>
+  </span>
+  <Sticky class="cover__sticky" text={sticky} tone="mint" rotate={-4} />
+</Tag>

@@ -6,7 +6,12 @@ import { alumnos as lista } from "../data/alumnos";
 import { loadImage } from "../lib/images";
 import { ROUTES } from "../config/routes";
 
-const alumnos = await Promise.all(lista.map(async (a) => ({ ...a, photo: await loadImage(`alumnos/${a.slug}`) })));
+const alumnos = await Promise.all(
+    lista.map(async (a) => ({
+        ...a,
+        photo: await loadImage(`alumnos/${a.slug}`),
+    })),
+);
 ---
 
 <AppLayout
@@ -20,9 +25,10 @@ const alumnos = await Promise.all(lista.map(async (a) => ({ ...a, photo: await l
     <div
         id="page-bg"
         class="page-background"
-        style={alumnos[0].color ? `--bg-color: ${alumnos[0].color};` : undefined}
+        style={
+            alumnos[0].color ? `--bg-color: ${alumnos[0].color};` : undefined
+        }
     >
-
         <div class="carrusel-wrapper">
             <div
                 id="carrusel-container"
@@ -32,25 +38,23 @@ const alumnos = await Promise.all(lista.map(async (a) => ({ ...a, photo: await l
                 aria-label="Alumnos"
                 tabindex="0"
             >
-                {
-                    alumnos.map((alumno, i) => (
-                        <div
-                            class="carrusel-item"
-                            role="group"
-                            aria-roledescription="diapositiva"
-                            aria-label={`${i + 1} de ${alumnos.length}`}
-                            data-color={alumno.color}
-                        >
-                            <Credential
-                                name={alumno.name}
-                                semester={alumno.semester}
-                                photo={alumno.photo}
-                                color={alumno.color}
-                                social={alumno.social}
-                            />
-                        </div>
-                    ))
-                }
+                {alumnos.map((alumno, i) => (
+                    <div
+                        class="carrusel-item"
+                        role="group"
+                        aria-roledescription="diapositiva"
+                        aria-label={`${i + 1} de ${alumnos.length}`}
+                        data-color={alumno.color}
+                    >
+                        <Credential
+                            name={alumno.name}
+                            semester={alumno.semester}
+                            photo={alumno.photo}
+                            color={alumno.color}
+                            social={alumno.social}
+                        />
+                    </div>
+                ))}
             </div>
         </div>
 
@@ -61,7 +65,12 @@ const alumnos = await Promise.all(lista.map(async (a) => ({ ...a, photo: await l
                 id="last"
                 aria-label="Anterior"
             >
-                <img src={backIcon.src} width={backIcon.width} height={backIcon.height} alt="" />
+                <img
+                    src={backIcon.src}
+                    width={backIcon.width}
+                    height={backIcon.height}
+                    alt=""
+                />
             </button>
             <button
                 type="button"
@@ -69,7 +78,12 @@ const alumnos = await Promise.all(lista.map(async (a) => ({ ...a, photo: await l
                 id="next"
                 aria-label="Siguiente"
             >
-                <img src={backIcon.src} width={backIcon.width} height={backIcon.height} alt="" />
+                <img
+                    src={backIcon.src}
+                    width={backIcon.width}
+                    height={backIcon.height}
+                    alt=""
+                />
             </button>
         </div>
     </div>
@@ -96,17 +110,24 @@ const alumnos = await Promise.all(lista.map(async (a) => ({ ...a, photo: await l
         -webkit-mask-image: linear-gradient(
             to bottom,
             transparent 0%,
-            #000000c8 7%,
-            #00000075 95%,
+            #000 5%,
+            #000 92%,
             transparent 100%
         );
         mask-image: linear-gradient(
             to bottom,
             transparent 0%,
-            #000000c8 7%,
-            #00000075 95%,
+            #000 5%,
+            #000 92%,
             transparent 100%
         );
+    }
+
+    .carrusel-wrapper {
+        position: relative;
+        min-height: 0;
+        width: 100%;
+        z-index: 2;
     }
 
     :root:not([data-theme="dark"]) .carrusel-wrapper {

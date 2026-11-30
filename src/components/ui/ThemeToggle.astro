@@ -21,6 +21,7 @@ const { class: className } = Astro.props;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+
     min-width: 2.75rem;
     min-height: 2.75rem;
     padding: 0;
@@ -31,7 +32,8 @@ const { class: className } = Astro.props;
     cursor: pointer;
     transition:
       background-color 0.2s ease,
-      transform 0.15s ease;
+      transform 0.15s ease,
+      color 0.2s ease;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -45,8 +47,9 @@ const { class: className } = Astro.props;
 
   .theme-toggle__icon {
     display: block;
-    width: 1.5rem;
-    height: 1.5rem;
+
+    height: clamp(.9rem, 4vh, 6rem);
+    width: auto;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
@@ -64,5 +67,14 @@ const { class: className } = Astro.props;
 
   :global(:root[data-theme='dark']) .theme-toggle__icon--moon {
     display: none;
+  }
+
+  :global(.navbar.is-floating) .theme-toggle,
+  :global(:root[data-theme='dark'] .navbar.is-floating) .theme-toggle {
+    color: #141414;
+  }
+
+  :global(.navbar.is-floating) .theme-toggle:hover {
+    background: rgba(20, 20, 20, 0.08);
   }
 </style>

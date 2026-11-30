@@ -2,15 +2,15 @@
 import AppLayout from "../../../layouts/AppLayout.astro";
 import { getSalas } from "../../../data/salas";
 import { ROUTES } from "../../../config/routes";
-import "../../../styles/fonts-galeria.css";
 import { loadImage } from "../../../lib/images";
+import Img from "../../../components/ui/Img.astro";
 
 const salas = await getSalas();
 const primera = salas.flatMap((s) => s.obras).find((o) => o.image)?.image;
 
 const MEDIDAS = {
-  dibujo: { id: "dibujo", ar: 2.5205, mainW: 70.041, stubX: 68.775, stubW: 31.225, pivotX: 2.026 },
-  ilustracion: { id: "ilustracion", ar: 2.5234, mainW: 69.815, stubX: 68.549, stubW: 31.451, pivotX: 2.011 },
+  dibujo: { id: "dibujo", ar: 0.3967, mainH: 70.041, stubY: 68.775, stubH: 31.225, pivotY: 2.026 },
+  ilustracion: { id: "ilustracion", ar: 0.3967, mainH: 70.086, stubY: 68.821, stubH: 31.179, pivotY: 2.029 },
 };
 
 const urlDe = (img: unknown): string =>
@@ -28,6 +28,13 @@ const BOLETOS = Object.fromEntries(
     ]),
   ),
 ) as Record<keyof typeof MEDIDAS, (typeof MEDIDAS)["dibujo"] & { main: string; stub: string }>;
+
+const POSTALES = [
+  { dx: -1, dy: -0.28, rot: -9 },
+  { dx: 1, dy: -0.12, rot: 7 },
+  { dx: -1, dy: 0.14, rot: 6 },
+  { dx: 1, dy: 0.3, rot: -8 },
+];
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
@@ -53,25 +60,42 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
   <div class="boletera">
     <div class="stage">
       <header class="intro">
-        <h1 class="intro-title">Dibujo e ilustración</h1>
-        <p class="intro-sub">Arranca la pestaña del boleto para entrar a la sala, o haz clic en él.</p>
+        <h1 class="intro-title">Dibujo Digital e ilustración</h1>
+        <p class="intro-sub">Elige un boleto: arranca su pestaña para entrar a la sala, o haz clic en él.</p>
       </header>
 
       <ul class="boletos" role="list">
         {
           salas.map((sala, index) => {
             const b = boletoPara(sala, index);
+            const postales = sala.obras.filter((o) => o.image).slice(0, POSTALES.length);
             const style = [
               `--ar:${b.ar}`,
-              `--main-w:${b.mainW}%`,
-              `--stub-x:${b.stubX}%`,
-              `--stub-w:${b.stubW}%`,
-              `--pivot-x:${b.pivotX}%`,
+              `--main-h:${b.mainH}%`,
+              `--stub-y:${b.stubY}%`,
+              `--stub-h:${b.stubH}%`,
+              `--pivot-y:${b.pivotY}%`,
               `--n:${index}`,
             ].join(";");
             return (
-              <li class="boleto-item">
-                <article class="ticket" style={style}>
+              <li class="boleto-item" style={style}>
+                <div class="fan" aria-hidden="true">
+                  {postales.map((o, i) => (
+                    <figure
+                      class="card"
+                      style={`--dx:${POSTALES[i].dx};--dy:${POSTALES[i].dy};--rot:${POSTALES[i].rot}deg;--i:${i}`}
+                    >
+                      <Img
+                        src={o.image}
+                        alt=""
+                        widths={[200, 400]}
+                        sizes="(min-width: 1000px) 160px, 100px"
+                        color={o.set?.color}
+                      />
+                    </figure>
+                  ))}
+                </div>
+                <article class="ticket">
                   <a
                     class="ticket-link"
                     href={ROUTES.sala(sala.slug)}
@@ -127,12 +151,12 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
       let flight: Animation | null = null;
       const timers: number[] = [];
 
-      const threshold = () => Math.max(80, stub.getBoundingClientRect().width * 0.8);
+      const threshold = () => Math.max(80, stub.offsetHeight * 0.7);
 
       const pose = (dx: number, dy: number) => {
-        stub.style.setProperty("--x", `${Math.max(dx * 0.55, -8)}px`);
-        stub.style.setProperty("--y", `${dy * 0.55}px`);
-        stub.style.setProperty("--r", `${clamp(dx * 0.16 + dy * 0.12, -4, 40)}deg`);
+        stub.style.setProperty("--x", `${clamp(dx * 0.4, -20, 80)}px`);
+        stub.style.setProperty("--y", `${Math.max(dy * 0.55, -8)}px`);
+        stub.style.setProperty("--r", `${clamp(dy * 0.16 + dx * 0.04, -4, 42)}deg`);
       };
       const rest = () => {
         stub.style.setProperty("--x", "0px");
@@ -162,7 +186,7 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
         const r = stub.getBoundingClientRect();
         (window as unknown as BoletoWindow).__boletoReveal = {
           x: Math.round(r.left + r.width * 0.5),
-          y: Math.round(r.top + r.height * 0.35),
+          y: Math.round(r.top + r.height * 0.45),
         };
 
         const cs = getComputedStyle(stub);
@@ -179,16 +203,16 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
         } else {
           frames = [{ transform: start, opacity: 1, easing: "cubic-bezier(.3,.6,.4,1)" }];
           if (tug) {
-            frames.push({ transform: "translate(10px, 8px) rotate(18deg)", opacity: 1, offset: 0.2, easing: "cubic-bezier(.2,.8,.4,1)" });
+            frames.push({ transform: "translate(4px, 10px) rotate(14deg)", opacity: 1, offset: 0.2, easing: "cubic-bezier(.2,.8,.4,1)" });
           }
           frames.push({
-            transform: `translate(${cx + vx * 200 + 30}px, ${cy + vy * 200 - 40}px) rotate(${ca + 28}deg)`,
+            transform: `translate(${cx + vx * 200 + 20}px, ${cy + vy * 200 + 40}px) rotate(${ca + 30}deg)`,
             opacity: 1,
             offset: tug ? 0.5 : 0.35,
             easing: "cubic-bezier(.5,0,.9,.6)",
           });
           frames.push({
-            transform: `translate(${cx + vx * 340 + 120}px, ${cy + 560}px) rotate(${ca + 95}deg)`,
+            transform: `translate(${cx + vx * 340 + 90}px, ${cy + 620}px) rotate(${ca + 85}deg)`,
             opacity: 0,
           });
           dur = tug ? 1150 : 900;
@@ -256,7 +280,7 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
         if (reduce) return;
         e.preventDefault();
         if (busy || suppress) return;
-        tear({ vx: 0.9, vy: -0.5 }, true);
+        tear({ vx: 0.5, vy: 0.9 }, true);
       });
 
       ticket.addEventListener("boleto:reset", () => {
@@ -304,6 +328,7 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
     --ink: light-dark(#1d1a16, #f2ebdc);
     --ink-soft: light-dark(rgba(29, 26, 22, 0.72), rgba(242, 235, 220, 0.72));
     --line: light-dark(rgba(29, 26, 22, 0.18), rgba(242, 235, 220, 0.18));
+    --card: light-dark(#fbfaf6, #ece6d8);
     --ease: cubic-bezier(0.16, 1, 0.3, 1);
     --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
@@ -318,7 +343,6 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
     overflow-y: auto;
     overscroll-behavior: contain;
     color: var(--ink);
-    font-family: "DM Sans Variable", system-ui, sans-serif;
   }
   .boletera.busy {
     pointer-events: none;
@@ -333,20 +357,23 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
     flex-direction: column;
     align-items: center;
     gap: clamp(28px, 5vh, 52px);
+    overflow: clip;
   }
 
   .boletera .intro {
+    position: relative;
+    z-index: 3;
     text-align: center;
   }
   .boletera .intro-title {
     margin: 0;
-    font: italic 400 clamp(34px, 4vw, 56px) / 1.05 "Bodoni Moda Variable", Georgia, serif;
+    font:  900 clamp(70px, 7vw, 90px) / 1.05 var(--font-body);;
     letter-spacing: -0.015em;
   }
   .boletera .intro-sub {
     margin: 12px auto 0;
     max-width: 44ch;
-    font-size: 15px;
+    font-size: 25px;
     line-height: 1.6;
     color: var(--ink-soft);
   }
@@ -358,25 +385,94 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: clamp(32px, 5vh, 56px) clamp(32px, 4vw, 64px);
+    align-items: center;
+    gap: clamp(32px, 5vh, 56px) 24px;
   }
   .boletera .boleto-item {
+    --tw: min(42vw, 300px, calc(54vh * var(--ar)));
+    --open: 0;
+    position: relative;
+    width: var(--tw);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
+    gap: 22px;
+  }
+  .boletera .boleto-item:nth-child(odd) {
+    --tilt: -3deg;
+    --gdir: -1;
+  }
+  .boletera .boleto-item:nth-child(even) {
+    --tilt: 2.5deg;
+    --gdir: 1;
+  }
+  .boletera .boleto-item:is(:hover, :focus-within) {
+    --open: 1;
+  }
+  @media (hover: none) {
+    .boletera .boleto-item {
+      --open: 0.55;
+    }
+  }
+
+  .boletera .ghost {
+    display: none;
+  }
+  .boletera .fan {
+    --out: calc(var(--tw) * (0.34 + 0.38 * var(--open)));
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    aspect-ratio: var(--ar);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .boletera .card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    box-sizing: border-box;
+    width: calc(var(--tw) * 0.62);
+    aspect-ratio: 4 / 5;
+    margin: 0;
+    padding: 6px;
+    background: var(--card);
+    border-radius: 3px;
+    box-shadow:
+      0 12px 26px rgba(0, 0, 0, 0.2),
+      0 1px 3px rgba(0, 0, 0, 0.25);
+    translate: -50% -50%;
+    transform: translate(calc(var(--dx) * var(--out)), calc(var(--dy) * var(--tw) / var(--ar)))
+      rotate(calc(var(--rot) * (1 + var(--open) * 0.5)));
+    transition: transform 0.8s var(--spring) calc(var(--i) * 45ms);
+  }
+  .boletera .card img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  @media (max-width: 639px) {
+    .boletera .card:nth-child(n + 3) {
+      display: none;
+    }
   }
 
   .boletera .ticket {
     position: relative;
-    width: min(92vw, 760px);
+    width: 100%;
     aspect-ratio: var(--ar);
     filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.28)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
-    transition: transform 0.5s var(--ease);
+
+    transform: rotate(var(--tilt, 0deg)) translateY(var(--lift, 0px));
+    transition: transform 0.6s var(--ease);
+    z-index: 2;
   }
   @media (hover: hover) {
     .boletera .ticket:not(.torn):hover {
-      transform: translateY(-4px);
+      --tilt: 0deg;
+      --lift: -6px;
     }
   }
 
@@ -405,10 +501,10 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
     position: absolute;
     top: 0;
     left: 0;
-    width: var(--main-w);
-    height: 100%;
+    width: 100%;
+    height: var(--main-h);
     cursor: pointer;
-    transform: translateX(calc(var(--pull, 0) * -5px));
+    transform: translateY(calc(var(--pull, 0) * -5px));
     transition: transform 0.45s var(--spring);
   }
   .boletera .ticket.grabbing .main {
@@ -419,27 +515,27 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
   }
   @keyframes boleto-recoil {
     0% {
-      transform: translateX(0);
+      transform: translateY(0);
     }
     22% {
-      transform: translateX(-12px) rotate(-0.5deg);
+      transform: translateY(-12px) rotate(-0.4deg);
     }
     100% {
-      transform: translateX(-4px) rotate(0deg);
+      transform: translateY(-4px) rotate(0deg);
     }
   }
 
   .boletera .stub {
     --hover-r: 0deg;
     position: absolute;
-    top: 0;
-    left: var(--stub-x);
-    width: var(--stub-w);
-    height: 100%;
+    top: var(--stub-y);
+    left: 0;
+    width: 100%;
+    height: var(--stub-h);
     z-index: 2;
     cursor: grab;
     touch-action: none;
-    transform-origin: var(--pivot-x) 8%;
+    transform-origin: 9% var(--pivot-y);
     transform: translate(var(--x, 0px), var(--y, 0px)) rotate(calc(var(--r, 0deg) + var(--hover-r)));
     transition: transform 0.65s var(--spring);
     will-change: transform;
@@ -457,7 +553,7 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
       --hover-r: 6deg;
     }
   }
-  
+
   .boletera .stub.hint {
     animation: boleto-tug 1.2s var(--ease) calc(0.8s + var(--n, 0) * 0.45s) 1;
   }
@@ -478,14 +574,16 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
   }
 
   .boletera .meta {
+    position: relative;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
     margin: 0;
-    max-width: min(92vw, 520px);
+    width: 100%;
     text-align: center;
-    font-size: 13.5px;
+    font-size: 22.5px;
     line-height: 1.5;
     color: var(--ink-soft);
   }
@@ -495,13 +593,69 @@ const boletoPara = (sala: { slug: string; nombre: string }, i: number) => {
   }
   .boletera .meta-desc {
     display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
+  @media (min-width: 640px) {
+    .boletera .meta {
+      width: max(100%, 240px);
+      font-size: 23.5px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .boletera .boletos {
+      column-gap: clamp(90px, 14vw, 200px);
+    }
+  }
+  @media (min-width: 1000px) {
+    .boletera .stage {
+      margin: 0;
+      justify-content: center;
+    }
+    .boletera .intro {
+      position: absolute;
+      bottom: clamp(28px, 5vh, 56px);
+      left: clamp(28px, 4vw, 72px);
+      max-width: 17rem;
+      text-align: left;
+    }
+    .boletera .intro-sub {
+      margin: 14px 0 0;
+      font-size: 24px;
+    }
+    .boletera .boletos {
+      column-gap: clamp(140px, 16vw, 340px);
+    }
+    .boletera .boleto-item {
+      --tw: min(30vw, 330px, calc(70vh * var(--ar)));
+    }
+    .boletera .boleto-item:nth-child(even) {
+      transform: translateY(3vh);
+    }
+
+    .boletera .ghost {
+      display: block;
+      position: absolute;
+      z-index: 0;
+      top: calc(50% - 60px);
+      left: 50%;
+      writing-mode: vertical-rl;
+      white-space: nowrap;
+      font:  700 clamp(56px, 10vh, 130px) / 1 var(--font-body);;
+      letter-spacing: -0.01em;
+      color: color-mix(in srgb, var(--ink) 6%, transparent);
+      pointer-events: none;
+      user-select: none;
+      transform: translate(calc(-50% + var(--gdir) * (var(--tw) / 2 + 270px)), -50%) rotate(180deg);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .boletera .card,
     .boletera .ticket,
     .boletera .main,
     .boletera .stub {

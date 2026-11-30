@@ -1,5 +1,3 @@
-@import './fonts-fotografia.css';
-
 :root {
   --foto-bg: var(--bg);
   --foto-ink: var(--ink);
@@ -19,8 +17,6 @@
   --foto-lens-ring: #3a3a3a;
   --foto-lens-3: #14202e;
   --foto-lens-4: #1d3249;
-  --foto-display: 'Syne Variable', 'Arial Black', sans-serif;
-  --foto-texto: 'Oswald', 'Arial Narrow', sans-serif;
 }
 
 @view-transition { navigation: auto; }

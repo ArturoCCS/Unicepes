@@ -1,0 +1,18 @@
+---
+/**
+ * Nota adhesiva (mismo estilo que las de la portada).
+ * Usa --u del contenedor (1u = 1% del ancho de página de la libreta).
+ */
+interface Props {
+  text: string;
+  tone?: 'mint' | 'yellow' | 'pink';
+  /** Rotación en grados. */
+  rotate?: number;
+  class?: string;
+}
+const { text, tone = 'mint', rotate = -3, class: className } = Astro.props;
+---
+
+<span class:list={['sticky', `sticky--${tone}`, className]} style={`--rot:${rotate}deg`}>
+  <span class="sticky__text">{text}</span>
+</span>

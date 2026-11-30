@@ -1,0 +1,86 @@
+---
+/**
+ * La libreta como OBJETO para la portada (reemplaza la imagen de la libreta).
+ * Es un enlace a /sobre-la-carrera. Comparte tapa, pestañas y argollas con la
+ * libreta interactiva; con el mismo `transitionName` el objeto "viaja" hasta
+ * la libreta al navegar (View Transitions de Astro).
+ */
+import './notebook.css';
+import NotebookCover from './NotebookCover.astro';
+import { SECTIONS } from '../../data/carrera';
+
+interface Props {
+  href?: string;
+  /** Ancho de la libreta (cualquier longitud CSS). Por defecto es fluido. */
+  width?: string;
+  /** Inclinación en grados. */
+  rotate?: number;
+  /** Texto de la nota adhesiva. Por defecto igual al de tu portada. */
+  sticky?: string;
+  /** Lápices sobre la libreta. */
+  pencils?: boolean;
+  transitionName?: string;
+  class?: string;
+}
+const {
+  href = '/sobre-la-carrera',
+  width,
+  rotate = -6,
+  sticky = 'Sobre la carrera',
+  pencils = true,
+  transitionName = 'libreta',
+  class: className,
+} = Astro.props;
+
+const style = [width ? `--w:${width}` : '', `--rot:${rotate}deg`].filter(Boolean).join(';');
+---
+
+<a
+  href={href}
+  class:list={['libreta', className]}
+  style={style}
+  aria-label="Sobre la carrera: abrir la libreta"
+  transition:name={transitionName}
+>
+  <span class="libreta__edge" aria-hidden="true"></span>
+
+  {
+    SECTIONS.map((s, i) => (
+      <span class="nbtab" style={`--i:${i};--tone:var(--c-${s.tone})`} aria-hidden="true">
+        <span class="nbtab__label">{s.tab}</span>
+      </span>
+    ))
+  }
+
+  <NotebookCover sticky={sticky} tagline="Objetivo, perfiles y mapa" />
+
+  <span class="libreta__rings" aria-hidden="true">
+    <span class="nb__rod"></span>
+    {Array.from({ length: 6 }, (_, i) => <span class="nb__ring" style={`--r:${i}`}></span>)}
+  </span>
+
+  {
+    pencils && (
+      <>
+        <svg class="libreta__pencil libreta__pencil--a" viewBox="0 0 20 300" aria-hidden="true">
+          <rect x="2" y="40" width="16" height="236" fill="#2f78b8" />
+          <rect x="2" y="40" width="6" height="236" fill="#5aa0dc" />
+          <rect x="14" y="40" width="4" height="236" fill="#1f5688" />
+          <rect x="2" y="268" width="16" height="22" rx="2" fill="#c9ccd2" />
+          <rect x="2" y="290" width="16" height="10" rx="3" fill="#e98fa6" />
+          <path d="M2 40 L10 0 L18 40 Z" fill="#e8c999" />
+          <path d="M7 16 L10 0 L13 16 Z" fill="#33313d" />
+        </svg>
+        <svg class="libreta__pencil libreta__pencil--b" viewBox="0 0 20 300" aria-hidden="true">
+          <rect x="2" y="40" width="16" height="236" fill="#d8b04a" />
+          <rect x="2" y="40" width="6" height="236" fill="#efce7a" />
+          <rect x="14" y="40" width="4" height="236" fill="#a98428" />
+          <rect x="2" y="268" width="16" height="22" rx="2" fill="#c9ccd2" />
+          <rect x="2" y="290" width="16" height="10" rx="3" fill="#e98fa6" />
+          <path d="M2 40 L10 0 L18 40 Z" fill="#e8c999" />
+          <path d="M7 16 L10 0 L13 16 Z" fill="#33313d" />
+        </svg>
+      </>
+    )
+  }
+</a>

@@ -108,12 +108,12 @@ void main(){
   const drawTitle = () => {
     titleM.map = mk(1024, 512, (g, w) => {
       g.fillStyle = '#fff'; g.textAlign = 'center';
-      g.font = `italic 120px ${FONT}`; g.fillText(S.nombre, w / 2, 250);
+      g.font = `120px ${FONT}`; g.fillText(S.nombre, w / 2, 250);
       g.font = '34px "DM Sans Variable", sans-serif'; g.fillText(S.desc, w / 2, 330);
     });
     titleM.visible = true; titleM.needsUpdate = true;
   };
-  document.fonts.load('italic 120px "Bodoni Moda Variable"').then(drawTitle, drawTitle);
+  document.fonts.load('120px "Bodoni Moda Variable"').then(drawTitle, drawTitle);
 
   return { treeM, shrubM, skyU, stars, titleM };
 }

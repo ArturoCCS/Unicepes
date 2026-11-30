@@ -1,7 +1,9 @@
 ---
 import { fade } from 'astro:transitions';
 import backIcon from '../../assets/back.svg';
-import logoIcon from '../../assets/astro.svg';
+import logoIcon from '../../assets/home/disu-color.svg';
+
+import logoIconDark from '../../assets/home/disu-color-dark.svg';
 import ThemeToggle from '../ui/ThemeToggle.astro';
 import { ROUTES } from '../../config/routes';
 
@@ -14,7 +16,6 @@ interface Props {
 
 const { title, back, showTitle = true, floating = false } = Astro.props;
 ---
-
 <header class:list={{ 'is-floating': floating }}>
   <nav class:list={['navbar', { 'is-floating': floating }]} aria-label="Principal">
     <div
@@ -46,7 +47,14 @@ const { title, back, showTitle = true, floating = false } = Astro.props;
             width={logoIcon.width}
             height={logoIcon.height}
             alt=""
-            class="menu-svg"
+            class="menu-svg logo-light"
+          />
+          <img
+            src={logoIconDark.src}
+            width={logoIconDark.width}
+            height={logoIconDark.height}
+            alt=""
+            class="menu-svg logo-dark"
           />
         </a>
       </div>
@@ -61,7 +69,7 @@ const { title, back, showTitle = true, floating = false } = Astro.props;
     position: absolute;
     left: 0.5rem;
     top: -4rem;
-    z-index: 200;
+    z-index: 300;
     padding: 0.6rem 1rem;
     background: var(--ink);
     color: var(--on-ink);
@@ -81,6 +89,7 @@ const { title, back, showTitle = true, floating = false } = Astro.props;
   header.is-floating {
     position: fixed;
     inset: max(0.75rem, env(safe-area-inset-top)) var(--gutter) auto;
+    z-index: 100;
     width: auto;
     pointer-events: none;
   }
@@ -96,6 +105,7 @@ const { title, back, showTitle = true, floating = false } = Astro.props;
 
   .navbar.is-floating .nav-row {
     width: 100%;
+    gap: 0.75rem;
   }
 
   .navbar.is-floating .menu-link,
@@ -107,9 +117,9 @@ const { title, back, showTitle = true, floating = false } = Astro.props;
   .navbar.is-floating .nav-actions {
     padding: 0.25rem;
     border-radius: 999px;
-    background: rgba(236, 236, 234, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.45);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    background: rgba(236, 236, 234, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     color: #141414;
@@ -130,6 +140,7 @@ const { title, back, showTitle = true, floating = false } = Astro.props;
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    flex-shrink: 0;
   }
 
   .menu-link {
@@ -140,6 +151,7 @@ const { title, back, showTitle = true, floating = false } = Astro.props;
     min-height: 2.75rem;
     text-decoration: none;
     color: var(--text);
+    flex-shrink: 0;
   }
 
   .menu-link:focus-visible {
@@ -150,7 +162,7 @@ const { title, back, showTitle = true, floating = false } = Astro.props;
 
   .menu-svg {
     display: block;
-    height: clamp(2rem, 5vh, 3rem);
+    height: clamp(1.5rem, 8vh, 10rem);
     width: auto;
     filter: var(--icon-filter);
   }

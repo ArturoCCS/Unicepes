@@ -1,7 +1,6 @@
-
 type GrabMode = 'badge' | 'clip';
 
-let GRAB: GrabMode = 'badge';
+const GRAB: GrabMode = 'badge' as GrabMode;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const STRAP_END = -0.249;
@@ -78,6 +77,7 @@ class Gafete {
   }
 
   measure() {
+    if (!this.el.isConnected) return;
     const r = this.el.getBoundingClientRect();
     this.W = this.el.offsetWidth || 1;
     this.scale = r.width / this.W || 1;
@@ -90,16 +90,14 @@ class Gafete {
     this.strap.style.setProperty('--strap-len', `${this.s0 * this.W}px`);
   }
 
-
   private soft(v: number, up: number, down: number) {
     return v >= 0 ? down * Math.tanh(v / down) : -up * Math.tanh(-v / up);
   }
 
   onDown = (e: PointerEvent) => {
     if (!this.active || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    const target = e.target as Element;
-    if (target.closest('a')) return;
-    
+    const target = e.target as Element | null;
+    if (!target || target.closest('a')) return;
     if (GRAB === 'clip' && !target.closest('.clip')) return;
 
     e.stopPropagation();
@@ -121,7 +119,7 @@ class Gafete {
   onMove = (e: PointerEvent) => {
     if (!this.dragging) return;
     e.stopPropagation();
-    const unit = this.W * this.scale;
+    const unit = this.W * this.scale || 1;
     const rx = this.gx + (e.clientX - this.px) / unit;
     const ry = this.gy + (e.clientY - this.py) / unit;
     this.tx = this.soft(rx, LIM_X, LIM_X);
@@ -161,6 +159,11 @@ class Gafete {
   }
 
   update(dt: number) {
+    if (!this.el.isConnected) {
+      this.awake = false;
+      return;
+    }
+
     this.acc += dt;
     this.t += dt;
     while (this.acc >= DT) {
@@ -216,15 +219,22 @@ let raf = 0;
 let last = 0;
 
 function frame(now: number) {
-  const dt = Math.min((now - last) / 1000, 0.05);
+  if (!last) last = now;
+  const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
   last = now;
+
   let any = false;
-  for (const g of all) {
+  for (let i = all.length - 1; i >= 0; i--) {
+    const g = all[i];
+    if (!g.el.isConnected) {
+      all.splice(i, 1);
+      continue;
+    }
     if (!g.awake) continue;
     g.update(dt);
     any ||= g.awake;
   }
-  raf = any ? requestAnimationFrame(frame) : 0;
+  raf = any ? requestAnimationFrame(frame) : (last = 0);
 }
 
 function startLoop() {
@@ -232,7 +242,6 @@ function startLoop() {
   last = performance.now();
   raf = requestAnimationFrame(frame);
 }
-
 
 function pickActive() {
   if (document.hidden || !all.length) return;
@@ -244,6 +253,7 @@ function pickActive() {
   let best: Gafete | null = null;
   let bestD = Infinity;
   for (const g of all) {
+    if (!g.el.isConnected) continue;
     const r = g.item.getBoundingClientRect();
     const d = Math.abs(r.left + r.width / 2 - cx);
     if (d < bestD) {
@@ -254,17 +264,22 @@ function pickActive() {
   for (const g of all) g.setActive(g === best);
 }
 
-let polling = false;
+let listenersBound = false;
 
 function init() {
   document.querySelectorAll<HTMLElement>('[data-gafete]:not([data-ready])').forEach((el) => {
     el.dataset.ready = '';
     all.push(new Gafete(el));
   });
-  if (!polling) {
-    polling = true;
+
+  if (!listenersBound) {
+    listenersBound = true;
     setInterval(pickActive, 100);
-    window.addEventListener('resize', () => all.find((g) => g.active)?.measure());
+    window.addEventListener('resize', () => {
+      for (const g of all) {
+        if (g.el.isConnected) g.measure();
+      }
+    });
   }
   pickActive();
 }
