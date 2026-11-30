@@ -20,7 +20,7 @@
   background: var(--gal-bg);
   touch-action: none;
   color: var(--fg);
-  font: 400 14px var(--font-body);
+  font: 400 19px var(--font-body);
 }
 
 .gal .cv {
@@ -46,7 +46,7 @@
 }
 
 .gal button {
-  font: 500 13px var(--font-body);
+  font: 500 18px var(--font-body);
   color: inherit;
   background: none;
   border: 0;
@@ -161,19 +161,19 @@ html[data-theme='dark'] .gal .ic-moon {
 }
 
 .gal .ct small {
-  font-size: 12px;
+  font-size: 17px;
   opacity: 0.6;
 }
 
 .gal .ct b {
-  font: 500 22px / 1.15 var(--font-body);
+  font: 500 27px / 1.15 var(--font-body);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .gal .ct span {
-  font-size: 13px;
+  font-size: 18px;
   opacity: 0.75;
 }
 
@@ -282,7 +282,7 @@ html[data-theme='dark'] .gal .ic-moon {
 }
 
 .gal .drawer header b {
-  font: 500 26px var(--font-body);
+  font: 500 31px var(--font-body);
 }
 
 .gal #dl {
@@ -346,7 +346,7 @@ html[data-theme='dark'] .gal .ic-moon {
   align-items: center;
   gap: 12px;
   padding: 40px;
-  font: 500 18px var(--font-body);
+  font: 500 23px var(--font-body);
 }
 
 .gal .lbt button {
@@ -420,7 +420,7 @@ html[data-theme='dark'] .gal .ic-moon {
 
 .gal .box h2 {
   margin: 0;
-  font: 500 clamp(36px, 9vw, 54px) / 1.02 var(--font-body);
+  font: 500 clamp(41px, 9vw, 59px) / 1.02 var(--font-body);
 }
 
 .gal .box p {
@@ -438,7 +438,7 @@ html[data-theme='dark'] .gal .ic-moon {
 .gal .box li {
   padding: 11px 0;
   border-top: 1px solid var(--bd);
-  font-size: 14px;
+  font-size: 19px;
 }
 
 .gal {
@@ -560,7 +560,7 @@ html[data-theme='dark'] .gal .ic-moon {
   }
 
   .gal .ct b {
-    font-size: 19px;
+    font-size: 24px;
   }
 
   .gal .ca .main {
@@ -583,7 +583,7 @@ html[data-theme='dark'] .gal .ic-moon {
   .gal .lbt {
     top: max(4rem, calc(env(safe-area-inset-top) + 3.25rem));
     padding: 40px;
-    font-size: 16px;
+    font-size: 21px;
   }
 
   .gal .box {
