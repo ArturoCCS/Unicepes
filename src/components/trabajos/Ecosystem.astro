@@ -1,9 +1,9 @@
 ---
-import type { ImageMetadata } from 'astro';
-import ImageCard from './Card.astro';
-import type { ImageSet } from '../../lib/images';
+import type { ImageMetadata } from "astro";
+import ImageCard from "./Card.astro";
+import type { ImageSet } from "../../lib/images";
 
-type Span = 'full' | 'half' | 'third' | 'tall';
+type Span = "full" | "half" | "third" | "tall";
 
 interface Mockup {
   image: ImageMetadata;
@@ -48,27 +48,32 @@ const data = JSON.stringify(
       alt: m.alt,
     })),
   })),
-).replace(/</g, '\\u003c');
+).replace(/</g, "\\u003c");
 ---
 
 <section class="ecosystem" id="ecosystem">
   {title && <h2 class="center-title">{title}</h2>}
 
-  {
-    items.map((i) => (
-      <ImageCard
-        image={i.image}
-        alt={i.alt}
-        title={i.title}
-        description={i.description}
-        size={i.size}
-        color={i.set.color}
-      />
-    ))
-  }
+  {items.map((i) => (
+    <ImageCard
+      image={i.image}
+      alt={i.alt}
+      title={i.title}
+      description={i.description}
+      size={i.size}
+      color={i.set.color}
+    />
+  ))}
 
   <article class="case" id="case" aria-label="Detalle de marca">
-    <button type="button" class="case__close" id="case-close" aria-label="Cerrar">✕</button>
+    <button
+      type="button"
+      class="case__close"
+      id="case-close"
+      aria-label="Cerrar"
+    >
+      ✕
+    </button>
 
     <div class="case__scroll" id="case-scroll">
       <header class="hero">
@@ -85,7 +90,12 @@ const data = JSON.stringify(
     </div>
   </article>
 
-  <script is:inline type="application/json" id="brands-data" set:html={data}></script>
+  <script
+    is:inline
+    type="application/json"
+    id="brands-data"
+    set:html={data}
+  ></script>
 </section>
 
 <style>
@@ -101,7 +111,9 @@ const data = JSON.stringify(
     user-select: none;
     -webkit-user-select: none;
   }
-  .ecosystem.is-dragging { cursor: grabbing; }
+  .ecosystem.is-dragging {
+    cursor: grabbing;
+  }
 
   .center-title {
     position: absolute;
@@ -111,12 +123,14 @@ const data = JSON.stringify(
     font-family: var(--font-title);
     font-weight: 800;
     z-index: 0;
-    font-size: clamp(2rem, 2.4vw, 2.6rem);
+    font-size: clamp(2rem, 6.4vw, 6.6rem);
     letter-spacing: 0.04em;
     pointer-events: none;
     transition: opacity 0.4s ease;
   }
-  .ecosystem.is-open .center-title { opacity: 0; }
+  .ecosystem.is-open .center-title {
+    opacity: 0;
+  }
 
   .ecosystem :global(.expanded) {
     position: fixed;
@@ -135,7 +149,9 @@ const data = JSON.stringify(
     opacity: 0;
     visibility: hidden;
     cursor: default;
-    transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+    transition:
+      opacity 0.45s ease,
+      visibility 0s linear 0.45s;
   }
   .case.is-open {
     opacity: 1;
@@ -163,12 +179,14 @@ const data = JSON.stringify(
     height: 40px;
     border: 0;
     border-radius: 50%;
-    font-size: 1rem;
+    font-size: 2rem;
     cursor: pointer;
     background: var(--hover-tint);
     transition: background 0.2s ease;
   }
-  .case__close:hover { background: var(--hover-tint-strong); }
+  .case__close:hover {
+    background: var(--hover-tint-strong);
+  }
 
   .hero {
     min-height: 100%;
@@ -195,9 +213,19 @@ const data = JSON.stringify(
     gap: 8px;
     max-width: 52ch;
   }
-  .hero h2 { margin: 0; font-size: clamp(1.6rem, 4vw, 3rem); line-height: 1.05; }
-  .hero p { margin: 0; font-size: 0.9rem; opacity: 0.7; }
-  .hero p:empty { display: none; }
+  .hero h2 {
+    margin: 0;
+    font-size: clamp(1.6rem, 5vw, 5rem);
+    line-height: 1.05;
+  }
+  .hero p {
+    margin: 0;
+    font-size: 1rem;
+    opacity: 0.7;
+  }
+  .hero p:empty {
+    display: none;
+  }
   .hero ul {
     display: flex;
     flex-wrap: wrap;
@@ -211,7 +239,7 @@ const data = JSON.stringify(
     padding: 3px 10px;
     border: 1px solid var(--tag-border);
     border-radius: 999px;
-    font-size: 0.7rem;
+    font-size: 1.7rem;
     letter-spacing: 0.03em;
   }
 
@@ -219,7 +247,9 @@ const data = JSON.stringify(
   .grid {
     opacity: 0;
     transform: translateY(14px);
-    transition: opacity 0.5s ease, transform 0.5s ease;
+    transition:
+      opacity 0.5s ease,
+      transform 0.5s ease;
   }
   .case.is-revealed .hero__text,
   .case.is-revealed .grid {
@@ -244,9 +274,14 @@ const data = JSON.stringify(
     background: var(--tile-bg);
     opacity: 0;
     transform: translateY(24px);
-    transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 0.8, 0.2, 1);
+    transition:
+      opacity 0.7s ease,
+      transform 0.7s cubic-bezier(0.22, 0.8, 0.2, 1);
   }
-  .grid :global(.m.in) { opacity: 1; transform: none; }
+  .grid :global(.m.in) {
+    opacity: 1;
+    transform: none;
+  }
   .grid :global(.m img) {
     display: block;
     width: 100%;
@@ -254,22 +289,43 @@ const data = JSON.stringify(
     object-fit: cover;
   }
 
-  .grid :global(.m--full)  { grid-column: span 12; aspect-ratio: 16 / 9; }
-  .grid :global(.m--half)  { grid-column: span 6;  aspect-ratio: 4 / 3; }
-  .grid :global(.m--third) { grid-column: span 4;  aspect-ratio: 1; }
-  .grid :global(.m--tall)  { grid-column: span 4;  aspect-ratio: 3 / 4; }
+  .grid :global(.m--full) {
+    grid-column: span 12;
+    aspect-ratio: 16 / 9;
+  }
+  .grid :global(.m--half) {
+    grid-column: span 6;
+    aspect-ratio: 4 / 3;
+  }
+  .grid :global(.m--third) {
+    grid-column: span 4;
+    aspect-ratio: 1;
+  }
+  .grid :global(.m--tall) {
+    grid-column: span 4;
+    aspect-ratio: 3 / 4;
+  }
 
   @media (max-width: 700px) {
-    .grid :global(.m--half)  { grid-column: span 12; }
+    .grid :global(.m--half) {
+      grid-column: span 12;
+    }
     .grid :global(.m--third),
-    .grid :global(.m--tall)  { grid-column: span 6; }
+    .grid :global(.m--tall) {
+      grid-column: span 6;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .hero__text, .grid, .grid :global(.m) { transition: none; transform: none; }
+    .hero__text,
+    .grid,
+    .grid :global(.m) {
+      transition: none;
+      transform: none;
+    }
   }
 </style>
 
 <script>
-    import "../../scripts/marcas";
+  import "../../scripts/marcas";
 </script>

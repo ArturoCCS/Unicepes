@@ -1,5 +1,6 @@
 export const W = 12, H = 5, EYE = 1.65, BAY = 8, RX = 2.6;
-export const FONT = '"Bodoni Moda Variable", Georgia, serif';
+export const FONT = '"Special Gothic Expanded One", "Arial Black", system-ui, sans-serif';
+
 export const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 export type Quality = {

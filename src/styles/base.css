@@ -115,3 +115,36 @@ body.app-shell > main.is-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+.logo-light,
+.logo-dark {
+  filter: none !important;
+}
+
+.logo-light {
+  display: block !important;
+}
+
+.logo-dark {
+  display: none !important;
+}
+
+[data-theme='dark'] .logo-light,
+.dark .logo-light {
+  display: none !important;
+}
+
+[data-theme='dark'] .logo-dark,
+.dark .logo-dark {
+  display: block !important;
+}
+
+header.is-floating .logo-light,
+.navbar.is-floating .logo-light {
+  display: block !important;
+}
+
+header.is-floating .logo-dark,
+.navbar.is-floating .logo-dark {
+  display: none !important;
+}

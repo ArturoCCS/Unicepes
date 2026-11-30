@@ -71,7 +71,7 @@ export function buildWorks(c, world) {
     const cart = pln(new THREE.MeshBasicMaterial({
       map: mk(204, 120, (c, w, h) => {
         c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#26221d';
-        c.font = `italic 17px ${FONT}`; c.fillText(o.title.slice(0, 22), 10, 34);
+        c.font = `17px ${FONT}`; c.fillText(o.title.slice(0, 22), 10, 34);
         c.font = '12px sans-serif'; c.fillText(o.meta.slice(0, 30), 10, 58);
       }),
     }), 0.01);
